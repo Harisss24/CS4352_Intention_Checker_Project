@@ -3,3 +3,6 @@
 .sample-timer { display: grid; gap: .25rem; margin-top: 1rem; text-align: center; }
 .sample-timer output { font-size: 2.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-accent); }
 .intention-page #app-reminders { margin-bottom: 1rem; }
+.intention-page .session-notice { margin: var(--space-4) 0; }
+.intention-page .session-notice .button { margin-top: var(--space-3); }
+.intention-page .summary-result { margin-top: var(--space-3); }

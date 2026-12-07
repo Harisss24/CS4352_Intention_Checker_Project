@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/dashboard.css">
   <script src="js/navigation.js" defer></script>
   <script src="js/dashboard-data.js" defer></script>
+  <script src="js/session-storage.js" defer></script>
   <script src="js/dashboard.js" defer></script>
 </head>
 <body data-page="home">
@@ -22,6 +23,11 @@
     </header>
     <main id="main" class="page-content dashboard" tabindex="-1">
       <p class="demo-caption"><span class="demo-badge">Demo</span> October 15, 2026 · Sample usage</p>
+      <section class="card active-session-card" id="active-session-card" aria-labelledby="active-session-heading" hidden>
+        <h2 id="active-session-heading">Active demo session</h2>
+        <p class="muted" id="active-session-description"></p>
+        <a class="button button-secondary" id="resume-session" href="pages/intention.html">Resume session</a>
+      </section>
       <section class="card usage-card" aria-labelledby="usage-heading">
         <h2 id="usage-heading">Today's Usage <span class="muted">(demo)</span></h2>
         <p class="usage-total"><strong id="usage-total">1h 19m</strong><span class="muted"> / 2h 00m</span></p>
