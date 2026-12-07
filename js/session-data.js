@@ -195,3 +195,27 @@ window.IC_SESSION_DATA = Object.freeze({
     })
   ])
 });
+
+// Completed browser-only demo sessions use the same schema as fixtures so Calendar and
+// Session Details can display the user's customized intention after a refresh.
+(() => {
+  const KEY = 'ic.demoSessions';
+  const appIds = new Set(window.IC_SESSION_DATA.apps.map(app => app.id));
+  const validMinutes = value => Number.isInteger(value) && value >= 1 && value <= 240;
+  const validText = (value, maximum) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maximum;
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(new Date(value + 'T00:00:00').getTime());
+  const validTime = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');
+  let saved = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (Array.isArray(raw)) saved = raw.filter(session =>
+      validText(session.id, 100) && appIds.has(session.appId) && validDate(session.date) && validTime(session.startedAt) &&
+      validText(session.reason, 80) && validMinutes(session.intendedMinutes) && validMinutes(session.actualMinutes) && validText(session.note || 'Demo session', 180));
+  } catch (_) {}
+  if (saved.length) {
+    window.IC_SESSION_DATA = Object.freeze({
+      apps: window.IC_SESSION_DATA.apps,
+      sessions: Object.freeze([...window.IC_SESSION_DATA.sessions, ...saved])
+    });
+  }
+})();
