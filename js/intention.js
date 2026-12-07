@@ -86,8 +86,9 @@
     const intendedMinutes = validMinutes($('#active-duration').value);
     if (!reason) return status(editStatus, 'Enter an Other reason with 1 to 80 characters.');
     if (!intendedMinutes) return status(editStatus, 'Enter a whole intended duration from 1 to 240 minutes.');
+    const previous = state;
     state = {...state, reason, intendedMinutes};
-    if (!saveActive()) return status(editStatus, 'Your changes could not be saved in this browser. Please try again.');
+    if (!saveActive()) { state = previous; return status(editStatus, 'Your changes could not be saved in this browser. Please try again.'); }
     paint(); tick(); status(editStatus, 'Intention updated. Your elapsed session time is still running.');
   });
   function completedSession() {

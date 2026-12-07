@@ -210,7 +210,7 @@ window.IC_SESSION_DATA = Object.freeze({
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (Array.isArray(raw)) saved = raw.filter(session =>
       validText(session.id, 100) && appIds.has(session.appId) && validDate(session.date) && validTime(session.startedAt) &&
-      validText(session.reason, 80) && validMinutes(session.intendedMinutes) && validMinutes(session.actualMinutes) && validText(session.note || 'Demo session', 180));
+      validText(session.reason, 80) && validMinutes(session.intendedMinutes) && Number.isSafeInteger(session.actualMinutes) && session.actualMinutes >= 1 && validText(session.note || 'Demo session', 180));
   } catch (_) {}
   if (saved.length) {
     window.IC_SESSION_DATA = Object.freeze({
