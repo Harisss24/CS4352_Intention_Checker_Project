@@ -2,6 +2,7 @@
   "use strict";
   const data = window.IC_SESSION_DATA;
   const nav = window.IC_NAV;
+  const insights = window.IC_INSIGHTS; // rule engine in js/insights-rules.js
   const params = new URLSearchParams(location.search);
   const view = document.getElementById("view");
   const appsById = new Map(data.apps.map(app => [app.id, app]));
@@ -55,18 +56,6 @@
     return pair;
   }
 
-  const DAY_PARTS = [
-    { label: "Morning", phrase: "in the morning", from: 5, to: 12 },
-    { label: "Afternoon", phrase: "in the afternoon", from: 12, to: 17 },
-    { label: "Evening", phrase: "in the evening", from: 17, to: 21 },
-    { label: "Night", phrase: "at night", from: 21, to: 29 } // 9 PM – 5 AM, wrapping past midnight
-  ];
-  function dayPartOf(s) {
-    let hour = Math.floor(minutesOfDay(s.startedAt) / 60);
-    if (hour < 5) hour += 24;
-    return DAY_PARTS.find(part => hour >= part.from && hour < part.to);
-  }
-
   // ---------- Routes (the URL is the view state, so Back, refresh and links all work) ----------
 
   const selfHref = query => "session-details.html?" + new URLSearchParams(query);
@@ -74,7 +63,7 @@
     details: id => selfHref({ id }),
     pick: id => selfHref({ pick: id }),
     compare: (a, b) => selfHref({ compare: a.id + "," + b.id }),
-    insights: compare => selfHref(compare ? { view: "insights", compare } : { view: "insights" }),
+    insights: (compare, appId) => selfHref(compare ? { view: "insights", compare } : appId ? { view: "insights", app: appId } : { view: "insights" }),
     action: (appId, compare) => selfHref(compare ? { view: "action", app: appId, compare } : { view: "action", app: appId })
   };
 
@@ -210,6 +199,29 @@
       button("Compare a different session", routes.pick(a.id), "quiet"));
   }
 
+  // Switch Insights between apps; each row previews how often that app went over.
+  function appSwitcher(currentId) {
+    return el("section", { class: "card", "aria-labelledby": "apps-heading" },
+      el("h2", { id: "apps-heading" }, "Choose an app"),
+      el("ul", { class: "app-switch" }, insights.compareApps(data.sessions, data.apps).map(row =>
+        el("li", {}, el("a", {
+          class: "app-switch-link",
+          href: routes.insights(null, row.app.id),
+          "aria-current": row.app.id === currentId ? "page" : null
+        },
+          appBadge(row.app),
+          el("span", { class: "app-switch-name" }, row.app.name),
+          el("small", { class: "muted" }, row.overCount + " of " + row.count + " over"))))));
+  }
+
+  // Titled cards for wins and alerts. The heading word ("Going well" / "Notice") carries meaning without color.
+  function insightList(items, kind) {
+    return el("ul", { class: "insight-list" }, items.map(item =>
+      el("li", { class: "insight-item is-" + kind },
+        el("strong", {}, item.title),
+        el("p", {}, item.detail))));
+  }
+
   function renderInsights(appId, pair) {
     const app = appsById.get(appId);
     const compare = pair && pair[0].id + "," + pair[1].id;
@@ -217,17 +229,44 @@
     setView({ page: "insights", heading: "Insights", back: pair && { href: routes.compare(...pair), label: "comparison" } });
 
     if (!sessions.length) {
-      mount(el("p", { class: "notice" }, "No " + app.name + " sessions recorded yet."));
+      mount(appSwitcher(appId), el("p", { class: "notice" }, "No " + app.name + " sessions recorded yet."));
       return;
     }
-    const totals = DAY_PARTS.map(part => ({ part, minutes: 0 }));
-    sessions.forEach(s => { totals.find(t => t.part === dayPartOf(s)).minutes += s.actualMinutes; });
-    const peak = totals.reduce((best, t) => t.minutes > best.minutes ? t : best);
+    const result = insights.analyze(sessions, app.name);
+    const totals = result.stats.minutesByPart;
+    const peak = totals.find(t => t.part === result.stats.peakPart);
     const over = sessions.filter(s => overrun(s) > 0);
     const average = Math.round(sessions.reduce((sum, s) => sum + overrun(s), 0) / sessions.length);
     const worst = sessions.reduce((max, s) => overrun(s) > overrun(max) ? s : max);
 
     mount(
+      appSwitcher(appId),
+      pair && el("section", { class: "card verdict", "aria-labelledby": "from-compare-heading" },
+        el("h2", { id: "from-compare-heading" }, "From your comparison"), el("p", {}, verdict(...pair))),
+      el("section", { class: "card", "aria-labelledby": "wins-heading" },
+        el("h2", { id: "wins-heading" }, "What's going well"),
+        insightList(result.wins, "win")),
+      el("section", { class: "card", "aria-labelledby": "alerts-heading" },
+        el("h2", { id: "alerts-heading" }, "Patterns to notice"),
+        el("p", { class: "muted section-hint" }, "Based on time of day, session length, your reasons, and how often you stayed on plan."),
+        result.alerts.length
+          ? insightList(result.alerts, "alert")
+          : el("p", { class: "empty-insight" }, "No patterns need attention right now. Nice work.")),
+      el("section", { class: "card", "aria-labelledby": "recs-heading" },
+        el("h2", { id: "recs-heading" }, "Recommendations for you"),
+        el("ol", { class: "rec-list" }, result.recommendations.map(rec =>
+          el("li", {},
+            el("strong", {}, rec.title),
+            el("p", {}, rec.detail),
+            rec.action === "settings" && button("Adjust " + app.name + " reminders", nav.href("settings", { app: app.id }), "quiet"))))),
+      el("section", { class: "card", "aria-labelledby": "activities-heading" },
+        el("h2", { id: "activities-heading" }, "Try instead"),
+        el("p", { class: "muted section-hint" }, "Ideas for when you want a break from scrolling."),
+        el("ul", { class: "activity-list" }, result.activities.map(activity =>
+          el("li", { class: "activity" + (activity.suggested ? " is-suggested" : "") },
+            el("strong", {}, activity.label),
+            activity.suggested && el("span", { class: "suggested-tag" }, "Suggested for you"),
+            el("p", { class: "muted" }, activity.detail))))),
       el("section", { class: "card", "aria-labelledby": "time-heading" },
         el("h2", { id: "time-heading" }, "Usage by time of day"),
         el("ol", { class: "time-chart", "aria-label": app.name + " minutes by time of day" }, totals.map(t =>
@@ -242,8 +281,6 @@
         el("ul", { class: "daily-chart" }, sessions.slice().sort((a,b) => a.date.localeCompare(b.date)).map(s =>
           el("li", {}, el("a", { href: routes.details(s.id) }, shortDate(s.date) + ": " + s.actualMinutes + " / " + s.intendedMinutes + " min - " + describeDifference(overrun(s)),
             el("span", { class: "daily-bar is-" + status(s), "aria-hidden": "true", style: "width:" + (s.actualMinutes / Math.max(...sessions.map(x => x.actualMinutes)) * 100) + "%" })))))),
-      pair && el("section", { class: "card verdict", "aria-labelledby": "from-compare-heading" },
-        el("h2", { id: "from-compare-heading" }, "From your comparison"), el("p", {}, verdict(...pair))),
       el("section", { class: "card", "aria-labelledby": "pattern-heading" },
         el("h2", { id: "pattern-heading" }, "Intended vs. actual"),
         el("ul", { class: "stat-list" },
@@ -259,7 +296,8 @@
     const compare = pair && pair[0].id + "," + pair[1].id;
     const sessions = data.sessions.filter(s => s.appId === appId);
     const worst = sessions.length ? sessions.reduce((max, s) => overrun(s) > overrun(max) ? s : max) : null;
-    setView({ page: "insights", heading: "Action Plan", back: { href: routes.insights(compare), label: "Insights" } });
+    const goals = insights.analyze(sessions, app.name).recommendations;
+    setView({ page: "insights", heading: "Action Plan", back: { href: routes.insights(compare, appId), label: "Insights" } });
     mount(
       el("section", { class: "card", "aria-labelledby": "plan-heading" },
         el("h2", { id: "plan-heading" }, "Set a reminder for " + app.name + "?"),
@@ -272,6 +310,11 @@
           el("li", {}, "Choose how often you want to be reminded."),
           el("li", {}, "Pick how you're notified (sound, vibration or in-app).")),
         button("Go to Settings", nav.href("settings", { app: app.id }))),
+      goals.length && el("section", { class: "card", "aria-labelledby": "goals-heading" },
+        el("h2", { id: "goals-heading" }, "Habit goals to try this week"),
+        el("p", { class: "muted section-hint" }, "Picked from your " + app.name + " insights. Start with one."),
+        el("ul", { class: "goal-list" }, goals.map(goal =>
+          el("li", {}, el("strong", {}, goal.title), el("p", {}, goal.detail))))),
       button("Back to Home", nav.href("home"), "quiet"));
   }
 

@@ -51,7 +51,7 @@ Every screen has a **bottom navigation bar** (Home · Calendar · Insights · Se
 | **Intention Checker** | `pages/intention.html` | Pick a **reason** (Messages, Friends, Entertainment, Create content) and an **intended duration** (5/10/15/30 min), then **Start Session**. You'll see a simulated active session with a reminder (**Keep going** / **Close App**). Closing shows a **session summary** (reason, intended time, demo actual time). |
 | **Reminder Settings** | `pages/reminders.html` | Choose an app, toggle reminders, set the frequency (5/10/15/30 min), and pick notification preferences such as vibration. You can **preview** a reminder and **save**. Each app keeps its own settings. |
 | **Calendar** | `pages/calendar.html` | Monthly calendar of past sessions (opens on **October 2026**). Use **‹ / ›** to change months. Each date is marked **Within time**, **Exceeded time**, or **No usage**. Select a date to list its sessions, then **View details**. Arrow keys move between dates. |
-| **Session Details & Insights** | `pages/session-details.html` | Inspect a session's reason, intended vs. actual time, and **compare** it with another day. **View Insights → Next → Action Plan → Go to Settings** takes you from reflection to changing your reminders. |
+| **Session Details & Insights** | `pages/session-details.html` | Inspect a session's reason, intended vs. actual time, and **compare** it with another day. **Insights** lets you switch between apps and shows **What's going well** (positive reinforcement), **Patterns to notice** (e.g. late-night use, often going over, reasons that run long), **Recommendations for you**, and **Try instead** activities (walking, reading, exercising, studying, screen-free breaks), plus usage charts. **Next → Action Plan** suggests a reminder and habit goals for the week; **Go to Settings** opens that app's reminders. |
 
 ### Walkthrough: the three test tasks
 
@@ -81,6 +81,7 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 - **Fixed demo history:** past sessions only exist from late September to mid-October 2026. Other months show "No sessions recorded", and new intentions you set are not added to the calendar.
 - **Saved settings are per browser:** they don't sync across devices or browsers and are lost if site data is cleared. Some browsers (notably Safari) may not keep localStorage for files opened via `file://`; use a local server if that happens.
 - **Fixed demo apps:** only Instagram, TikTok, and YouTube.
+- **Rule-based insights:** patterns and recommendations come from fixed rules (thresholds in `js/insights-rules.js`) applied to the sample sessions. There is no AI or real behavior tracking, and sessions you start in the demo are not included.
 
 ---
 
@@ -90,7 +91,7 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 - **Structure:** `index.html` (Home), `pages/` (other screens), `css/` (`global.css` shared + one stylesheet per page), `js/` (`navigation.js` shared + one script per page + data files), `docs/` (design and task docs, screenshots), `tests/`.
 - **Automated tests (optional, requires [Node.js](https://nodejs.org) 18+):**
   ```bash
-  node --test tests/reminders-storage.test.cjs
+  node --test tests/reminders-storage.test.cjs tests/insights-rules.test.cjs
   ```
 - **Manual acceptance tests:** see [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 - **Further docs:** [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UI_REFERENCE.md](docs/UI_REFERENCE.md), [AGENTS.md](AGENTS.md).
