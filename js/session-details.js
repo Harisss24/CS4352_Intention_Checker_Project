@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const data = window.IC_SESSION_DATA;
+  const data = { apps: window.IC_DATA.apps, sessions: window.IC_DATA.sessions() };
   const nav = window.IC_NAV;
   const params = new URLSearchParams(location.search);
   const view = document.getElementById("view");
@@ -37,13 +37,14 @@
   const signed = diff => (diff > 0 ? "+" : diff < 0 ? "−" : "") + Math.abs(diff) + " min";
 
   // Plain-language answer to "which session exceeded its intended time more?"
+  const sessionLabel = s => (appsById.get(s.appId) || { name: s.appId }).name + " on " + shortDate(s.date);
   function verdict(a, b) {
     const da = overrun(a), db = overrun(b);
     if (Math.max(da, db) <= 0) return "Neither session went over its intended time.";
     if (da === db) return "Both sessions went over by the same amount (" + da + " min).";
     const [more, less] = da > db ? [a, b] : [b, a];
-    return shortDate(more.date) + " exceeded its intended time more: " + describeDifference(overrun(more)) +
-      ", while " + shortDate(less.date) + " was " + describeDifference(overrun(less)) + ".";
+    return sessionLabel(more) + " exceeded its intended time more: " + describeDifference(overrun(more)) +
+      ", while " + sessionLabel(less) + " was " + describeDifference(overrun(less)) + ".";
   }
 
   // Returns [a, b] only for two existing sessions from different dates.
@@ -183,8 +184,9 @@
 
   function compareCard(s, highlighted) {
     const diff = overrun(s);
-    return el("section", { class: "card compare-card" + (highlighted ? " is-highlight" : ""), "aria-label": formatDate(s.date) + " session" },
+    return el("section", { class: "card compare-card" + (highlighted ? " is-highlight" : ""), "aria-label": (appsById.get(s.appId) || { name: s.appId }).name + " session on " + formatDate(s.date) },
       el("span", { class: "compare-flag" + (highlighted ? "" : " is-placeholder"), "aria-hidden": highlighted ? null : "true" }, "Exceeded more"),
+      el("div", { class: "compare-app" }, appBadge(appsById.get(s.appId) || { id: s.appId, name: s.appId, badge: "?" }), el("span", {}, (appsById.get(s.appId) || { name: s.appId }).name)),
       el("h2", {}, shortDate(s.date)),
       el("p", { class: "compare-diff is-" + status(s) + "-text" }, signed(diff)),
       el("p", { class: "muted" }, describeDifference(diff)),

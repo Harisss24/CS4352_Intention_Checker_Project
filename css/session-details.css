@@ -47,6 +47,8 @@
 .session-page .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .session-page .compare-card { display: grid; align-content: start; gap: .35rem; min-width: 0; text-align: center; padding: var(--space-3); }
 .session-page .compare-card.is-highlight { border-color: var(--color-warning); }
+.session-page .compare-app { display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .85rem; font-weight: 650; }
+.session-page .compare-app .app-icon { width: 28px; height: 28px; border-radius: 8px; font-size: .75rem; }
 .session-page .compare-flag { justify-self: center; padding: .1rem .5rem; border-radius: .35rem; font-size: .7rem; font-weight: 700; color: var(--color-warning); background: rgb(255 189 122 / .12); }
 .session-page .compare-flag.is-placeholder { visibility: hidden; }
 .session-page .compare-diff { font-size: 1.6rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }

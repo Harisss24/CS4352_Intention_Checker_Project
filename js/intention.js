@@ -49,8 +49,13 @@
   document.querySelector('#keep-going').onclick = e => e.currentTarget.textContent = 'Continuing demo session';
   document.querySelector('#close-app').onclick = () => {
     clearInterval(interval);
-    document.querySelector('#actual-duration').textContent = state.intendedMinutes + 2;
+    const actualMinutes = state.intendedMinutes + 2;
+    document.querySelector('#actual-duration').textContent = actualMinutes;
     try { localStorage.removeItem(KEY); } catch (_) {}
+    const saved = window.IC_DATA && window.IC_DATA.addCompletedSession({appId: state.appId, reason: state.reason, intendedMinutes: state.intendedMinutes, actualMinutes, startedAt});
+    const historyLink = document.querySelector('#history-link');
+    historyLink.hidden = !saved;
+    if (saved) historyLink.href = 'calendar.html?date=' + saved.date;
     show('summary');
   };
   try {

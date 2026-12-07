@@ -69,7 +69,7 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 
 ## Data and storage
 
-- **Historical sessions** are hardcoded in `js/session-data.js` and `js/dashboard-data.js`. They always show the same values, so tests are reproducible.
+- **Historical sessions** are hardcoded in `js/session-data.js`. `js/data.js` is the single data source every page reads from: it combines those fixed sessions with sessions completed in the demo (saved in localStorage under `ic.demoSessions`). October 15, 2026 is the demo's "today"; no usage is shown after it.
 - **Your choices** (reminder settings, the current intention) are saved in your browser's **localStorage**. They stay on your device only. There are no accounts, server, or database.
 - **Reset the demo:** clear the site data in your browser (DevTools → Application → Local Storage → delete the `ic.*` keys), or open the app in a private/incognito window.
 

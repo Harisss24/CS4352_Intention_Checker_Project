@@ -1,19 +1,19 @@
 (() => {
   "use strict";
-  const data = window.IC_SESSION_DATA;
+  const data = window.IC_DATA;
   const nav = window.IC_NAV;
   const params = new URLSearchParams(location.search);
-  const DEMO_TODAY = "2026-10-15";
-  const DEFAULT_MONTH = { year: 2026, month: 9 };
+  const DEMO_TODAY = data.demoToday;
+  const demoTodayDate = data.parseDate(DEMO_TODAY);
 
   const appsById = new Map(data.apps.map(app => [app.id, app]));
-  const sessionsById = new Map(data.sessions.map(s => [s.id, s]));
+  const allSessions = data.sessions();
+  const sessionsById = new Map(allSessions.map(s => [s.id, s]));
   const sessionsByDate = new Map();
-  data.sessions.forEach(s => {
+  allSessions.forEach(s => {
     if (!sessionsByDate.has(s.date)) sessionsByDate.set(s.date, []);
     sessionsByDate.get(s.date).push(s);
   });
-  sessionsByDate.forEach(list => list.sort((a, b) => (a.startedAt || "").localeCompare(b.startedAt || "")));
 
   const grid = document.getElementById("day-grid");
   const monthLabel = document.getElementById("month-label");
@@ -21,18 +21,16 @@
   const dayHeading = document.getElementById("day-heading");
   const daySummary = document.getElementById("day-summary");
   const sessionList = document.getElementById("session-list");
+  const compareShortcut = document.getElementById("compare-shortcut");
 
   const pad = n => String(n).padStart(2, "0");
   const toIso = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);
-  function parseIso(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
-    const [y, m, d] = iso.split("-").map(Number);
-    const date = new Date(y, m - 1, d);
-    return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null;
-  }
+  const parseIso = data.parseDate;
   const longDate = iso => parseIso(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const shortDate = iso => parseIso(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+  const appOf = s => appsById.get(s.appId) || { id: s.appId, name: s.appId, badge: "?" };
+  const detailsHref = query => "session-details.html?" + new URLSearchParams(query);
 
   function formatClock(hhmm) {
     if (!hhmm) return "";
@@ -40,25 +38,31 @@
     return (h % 12 || 12) + ":" + pad(m) + " " + (h < 12 ? "AM" : "PM");
   }
 
-  const overrun = s => s.actualMinutes - s.intendedMinutes;
+  const overrun = data.overrun;
   function describeDifference(diff) {
     if (diff > 0) return diff + " min over";
     if (diff < 0) return -diff + " min under";
     return "right on time";
   }
   function dayStatus(iso) {
+    if (data.isFuture(iso)) return "future";
     const list = sessionsByDate.get(iso);
     if (!list || !list.length) return "none";
     return list.some(s => overrun(s) > 0) ? "over" : "within";
   }
-  const statusText = { over: "exceeded intended time", within: "within intended time", none: "no usage", future: "upcoming, no data yet" };
+  const statusText = {
+    over: "exceeded intended time",
+    within: "within intended time",
+    none: "no usage",
+    future: "after the demo date, no usage yet"
+  };
 
   const compareBase = sessionsById.get(params.get("compareWith")) || null;
   const requested = parseIso(params.get("date"));
   let selected = requested ? params.get("date") : DEMO_TODAY;
   let view = requested
     ? { year: requested.getFullYear(), month: requested.getMonth() }
-    : { ...DEFAULT_MONTH };
+    : { year: demoTodayDate.getFullYear(), month: demoTodayDate.getMonth() };
 
   function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -80,12 +84,34 @@
 
   function renderCompareBanner() {
     if (!compareBase) return;
-    const app = appsById.get(compareBase.appId);
     document.getElementById("compare-banner").hidden = false;
     document.getElementById("compare-text").textContent =
-      "Comparing with " + (app ? app.name : "a session") + " on " + shortDate(compareBase.date) +
-      ". Pick a session from a different date.";
-    document.getElementById("compare-cancel").href = "session-details.html?" + new URLSearchParams({ id: compareBase.id });
+      "Comparing with " + appOf(compareBase).name + " on " + shortDate(compareBase.date) +
+      ". Pick a date, then choose a session from a different date.";
+    document.getElementById("compare-cancel").href = detailsHref({ id: compareBase.id });
+  }
+
+  function renderCompareShortcut() {
+    if (compareBase) {
+      compareShortcut.hidden = true;
+      return;
+    }
+    const list = sessionsByDate.get(selected) || [];
+    compareShortcut.hidden = false;
+    if (list.length === 1) {
+      const s = list[0];
+      compareShortcut.href = detailsHref({ pick: s.id });
+      compareShortcut.removeAttribute("aria-disabled");
+      compareShortcut.textContent = "Compare the " + appOf(s).name + " session from " + shortDate(s.date);
+    } else if (list.length > 1) {
+      compareShortcut.href = "#session-list";
+      compareShortcut.removeAttribute("aria-disabled");
+      compareShortcut.textContent = "Choose one of " + list.length + " sessions from " + shortDate(selected) + " to compare";
+    } else {
+      compareShortcut.removeAttribute("href");
+      compareShortcut.setAttribute("aria-disabled", "true");
+      compareShortcut.textContent = "Select a date with sessions to compare";
+    }
   }
 
   function renderMonth(focusIso) {
@@ -94,18 +120,20 @@
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     monthLabel.textContent = first.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
-    const monthSessions = data.sessions.filter(s => {
-      const d = parseIso(s.date);
-      return d && d.getFullYear() === year && d.getMonth() === month;
-    });
+    const monthStart = toIso(year, month, 1);
+    const monthSessions = allSessions.filter(s => s.date.startsWith(monthStart.slice(0, 8)));
     const overCount = monthSessions.filter(s => overrun(s) > 0).length;
-    monthSummary.textContent = monthSessions.length
-      ? plural(monthSessions.length, "session") + " this month · " + overCount + " exceeded intended time"
-      : "No sessions recorded this month.";
+    if (data.isFuture(monthStart)) {
+      monthSummary.textContent = "This month is after the demo date (" + shortDate(DEMO_TODAY) + "), so there is no usage yet.";
+    } else if (monthSessions.length) {
+      monthSummary.textContent = plural(monthSessions.length, "session") + " this month · " + overCount + " exceeded intended time";
+    } else {
+      monthSummary.textContent = "No sessions recorded this month.";
+    }
 
-    const selectedInMonth = parseIso(selected);
-    const inThisMonth = selectedInMonth && selectedInMonth.getFullYear() === year && selectedInMonth.getMonth() === month;
-    const tabTarget = focusIso || (inThisMonth ? selected : toIso(year, month, 1));
+    const selectedDate = parseIso(selected);
+    const inThisMonth = selectedDate && selectedDate.getFullYear() === year && selectedDate.getMonth() === month;
+    const tabTarget = focusIso || (inThisMonth ? selected : monthStart);
 
     grid.replaceChildren();
     for (let i = 0; i < first.getDay(); i++) grid.append(el("span", { class: "day-spacer", "aria-hidden": "true" }));
@@ -116,9 +144,9 @@
       const count = (sessionsByDate.get(iso) || []).length;
       const isToday = iso === DEMO_TODAY;
       const isSelected = iso === selected;
-      const label = longDate(iso) + (isToday ? ", demo reference date" : "") + ", " +
+      const label = longDate(iso) + (isToday ? ", demo today" : "") + (isSelected ? ", selected" : "") + ", " +
         (count ? plural(count, "session") + ", " : "") + statusText[status];
-      const button = el("button", {
+      grid.append(el("button", {
         type: "button",
         class: "day is-" + status + (isToday ? " is-today" : "") + (isSelected ? " is-selected" : ""),
         "data-date": iso,
@@ -128,8 +156,7 @@
         tabindex: iso === tabTarget ? "0" : "-1"
       },
         el("span", { class: "day-number" }, String(d)),
-        el("span", { class: "marker is-" + status, "aria-hidden": "true" }));
-      grid.append(button);
+        el("span", { class: "marker is-" + status, "aria-hidden": "true" })));
     }
     if (focusIso) {
       const target = grid.querySelector('[data-date="' + focusIso + '"]');
@@ -137,20 +164,33 @@
     }
   }
 
-  function sessionHref(s) {
-    if (compareBase && s.date !== compareBase.date) {
-      return "session-details.html?" + new URLSearchParams({ compare: compareBase.id + "," + s.id });
+  function sessionActions(s) {
+    if (!compareBase) {
+      return [
+        el("a", { class: "button button-quiet session-link", href: detailsHref({ id: s.id }) }, "View details"),
+        el("a", { class: "button button-secondary session-link", href: detailsHref({ pick: s.id }) }, "Compare")
+      ];
     }
-    return "session-details.html?" + new URLSearchParams({ id: s.id });
+    if (s.id === compareBase.id) return [el("p", { class: "muted session-note" }, "Session you are comparing from")];
+    if (s.date === compareBase.date) return [el("p", { class: "muted session-note" }, "Same date as your first session. Pick another date.")];
+    return [el("a", { class: "button session-link", href: detailsHref({ compare: compareBase.id + "," + s.id }) },
+      "Compare with " + appOf(compareBase).name + " on " + shortDate(compareBase.date))];
   }
 
   function renderDay() {
     const list = sessionsByDate.get(selected) || [];
-    dayHeading.textContent = longDate(selected) + (selected === DEMO_TODAY ? " (Demo reference date)" : "");
+    dayHeading.textContent = longDate(selected) + (selected === DEMO_TODAY ? " · Demo today" : "");
     sessionList.replaceChildren();
+    renderCompareShortcut();
+
+    if (data.isFuture(selected)) {
+      daySummary.textContent = "This date is after the demo date (" + shortDate(DEMO_TODAY) + "), so there is no usage to show yet.";
+      sessionList.append(el("li", { class: "empty-state" }, "Choose " + shortDate(DEMO_TODAY) + " or an earlier date to review sessions."));
+      return;
+    }
 
     if (!list.length) {
-      daySummary.textContent = "No sample sessions on this date.";
+      daySummary.textContent = "No sessions recorded on this date.";
       sessionList.append(el("li", { class: "empty-state" },
         compareBase ? "Choose a date with a marker to find a session to compare." : "Try a date with a green or orange marker."));
       return;
@@ -161,28 +201,20 @@
     daySummary.textContent = plural(list.length, "session") + " · " + actual + " min used of " + intended + " min intended";
 
     list.forEach(s => {
-      const app = appsById.get(s.appId) || { id: s.appId, name: s.appId, badge: "?" };
+      const app = appOf(s);
       const diff = overrun(s);
       const status = diff > 0 ? "over" : "within";
-      const isBase = compareBase && compareBase.id === s.id;
-      const sameDate = compareBase && s.date === compareBase.date;
-      const action = !compareBase ? "View details" : sameDate ? "" : "Compare with this session";
-
-      const content = [
-        el("span", { class: "app-icon app-icon-" + app.id, "aria-hidden": "true" }, app.badge),
-        el("span", { class: "session-body" },
-          el("span", { class: "session-title" }, app.name, s.startedAt && el("span", { class: "muted session-time" }, formatClock(s.startedAt))),
-          el("span", { class: "muted session-reason" }, "Reason: " + s.reason),
-          el("span", { class: "session-minutes" }, "Intended " + s.intendedMinutes + " min · Actual " + s.actualMinutes + " min"),
-          el("span", { class: "status-pill is-" + status }, describeDifference(diff)),
-          action && el("span", { class: "session-action" }, action, el("span", { "aria-hidden": "true" }, " ›")),
-          isBase && el("span", { class: "muted session-action" }, "Session you are comparing from"),
-          sameDate && !isBase && el("span", { class: "muted session-action" }, "Same date as your first session, pick another date"))
-      ];
-
-      sessionList.append(el("li", {}, sameDate
-        ? el("div", { class: "session-card is-disabled" }, content)
-        : el("a", { class: "session-card", href: sessionHref(s) }, content)));
+      const disabled = compareBase && s.date === compareBase.date;
+      sessionList.append(el("li", { class: "session-card" + (disabled ? " is-disabled" : "") },
+        el("div", { class: "session-main" },
+          el("span", { class: "app-icon app-icon-" + app.id, "aria-hidden": "true" }, app.badge),
+          el("div", { class: "session-body" },
+            el("h3", { class: "session-title" }, app.name, s.startedAt && el("span", { class: "muted session-time" }, formatClock(s.startedAt))),
+            el("p", { class: "muted session-reason" }, "Reason: " + s.reason),
+            el("p", { class: "session-minutes" }, "Intended " + s.intendedMinutes + " min · Actual " + s.actualMinutes + " min"),
+            el("p", { class: "status-pill is-" + status }, describeDifference(diff)),
+            s.id.startsWith("demo-") && el("p", { class: "muted session-note" }, "Completed in this demo"))),
+        el("div", { class: "session-actions" }, sessionActions(s))));
     });
   }
 
@@ -190,8 +222,9 @@
     const date = parseIso(iso);
     if (!date) return;
     selected = iso;
-    const changedMonth = date.getFullYear() !== view.year || date.getMonth() !== view.month;
-    if (changedMonth) view = { year: date.getFullYear(), month: date.getMonth() };
+    if (date.getFullYear() !== view.year || date.getMonth() !== view.month) {
+      view = { year: date.getFullYear(), month: date.getMonth() };
+    }
     renderMonth(focus ? iso : null);
     renderDay();
     updateUrl();
@@ -199,8 +232,8 @@
 
   function shiftMonth(delta) {
     const next = new Date(view.year, view.month + delta, 1);
-    view = { year: next.getFullYear(), month: next.getMonth() };
-    selectDate(toIso(view.year, view.month, 1), false);
+    const sameMonthAsToday = next.getFullYear() === demoTodayDate.getFullYear() && next.getMonth() === demoTodayDate.getMonth();
+    selectDate(sameMonthAsToday ? DEMO_TODAY : toIso(next.getFullYear(), next.getMonth(), 1), false);
   }
 
   grid.addEventListener("click", event => {
@@ -222,11 +255,14 @@
       target = new Date(current.getFullYear(), current.getMonth() + 1, 0);
     } else return;
     event.preventDefault();
-    const iso = toIso(target.getFullYear(), target.getMonth(), target.getDate());
     if (target.getFullYear() !== view.year || target.getMonth() !== view.month) {
       view = { year: target.getFullYear(), month: target.getMonth() };
     }
-    renderMonth(iso);
+    renderMonth(toIso(target.getFullYear(), target.getMonth(), target.getDate()));
+  });
+
+  compareShortcut.addEventListener("click", event => {
+    if (compareShortcut.getAttribute("aria-disabled") === "true") event.preventDefault();
   });
 
   document.getElementById("prev-month").addEventListener("click", () => shiftMonth(-1));
