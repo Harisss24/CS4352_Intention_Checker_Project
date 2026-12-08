@@ -100,4 +100,24 @@
 .session-page .goal-list li { padding-top: .6rem; border-top: 1px solid var(--color-border); }
 .session-page .goal-list li:first-child { padding-top: 0; border-top: 0; }
 
-@media (hover: hover) { .session-page .app-switch-link:hover { border-color: var(--color-accent); } }
+/* Insight tabs: a segmented control that stays pinned while a long tab scrolls. */
+.session-page .insight-tabs-wrap { display: grid; gap: var(--space-3); }
+.session-page .insight-tabs { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding: .3rem; border: 1px solid var(--color-border); border-radius: .9rem; background: var(--color-bg); }
+.session-page .insight-tab { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 44px; padding: 0 .25rem; border: 1px solid transparent; border-radius: .65rem; background: none; color: var(--color-muted); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
+.session-page .insight-tab[aria-selected="true"] { border-color: var(--color-accent); background: var(--color-selected); color: var(--color-text); }
+.session-page .insight-tab:focus-visible { outline-offset: 1px; }
+.session-page .tab-count { min-width: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: var(--color-border); color: var(--color-text); font-size: .7rem; line-height: 1.25rem; }
+.session-page .insight-tab[aria-selected="true"] .tab-count { background: var(--color-accent); color: var(--color-bg); }
+.session-page .insight-panel { display: grid; gap: var(--space-3); }
+.session-page .insight-panel[hidden] { display: none; }
+.session-page .insight-panel:focus { outline: none; }
+
+.session-page .glance-actions { display: grid; gap: .5rem; margin-top: var(--space-3); }
+.session-page .glance-button { display: flex; justify-content: space-between; align-items: center; text-align: left; }
+.session-page .glance-button .chevron { font-size: 1.25rem; line-height: 1; }
+
+@media (max-width: 350px) { .session-page .insight-tab { flex-direction: column; gap: 0; font-size: .75rem; } }
+@media (hover: hover) {
+  .session-page .app-switch-link:hover { border-color: var(--color-accent); }
+  .session-page .insight-tab:hover { color: var(--color-text); }
+}
