@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../css/session-details.css">
   <script src="../js/navigation.js" defer></script>
   <script src="../js/session-data.js" defer></script>
+  <script src="../js/insights-rules.js" defer></script>
   <script src="../js/session-details.js" defer></script>
 </head>
 <body data-page="insights">
@@ -20,7 +21,7 @@
       <a class="back-link" id="back-link" href="calendar.html" hidden><span aria-hidden="true">‹</span> Back<span class="visually-hidden" id="back-label"></span></a>
       <h1 id="page-title">Sessions & Insights</h1>
     </header>
-    <!-- Views are chosen by the query string: ?id=, ?pick=, ?compare=A,B, ?view=insights, ?view=action -->
+    <!-- Views are chosen by the query string: ?id=, ?pick=, ?compare=A,B, ?view=insights[&app=], ?view=action -->
     <main id="main" class="page-content session-page" tabindex="-1">
       <div id="view" class="session-view"></div>
       <noscript><p class="notice">JavaScript is off. Session details and insights need JavaScript; <a href="../index.html">return to Home</a>.</p></noscript>
