@@ -77,7 +77,7 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 
 ## Limitations
 
-- **Simulated only:** no real phone usage tracking, app interception, OS notifications, or background timers. "Actual time" in the session summary is a demo estimate.
+- **Simulated only:** no real phone usage tracking, app interception, or OS notifications. The summary measures the time between starting and ending a demo session, including time spent away from the demo screen.
 - **Fixed demo history:** past sessions only exist from late September to mid-October 2026. Other months show "No sessions recorded", and new intentions you set are not added to the calendar.
 - **Saved settings are per browser:** they don't sync across devices or browsers and are lost if site data is cleared. Some browsers (notably Safari) may not keep localStorage for files opened via `file://`; use a local server if that happens.
 - **Fixed demo apps:** only Instagram, TikTok, and YouTube.

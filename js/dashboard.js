@@ -23,4 +23,21 @@
     row.href = window.IC_NAV.href("intention", { app: app.id });
     list.append(row.parentElement);
   });
+
+  const sessions = window.IC_SESSIONS;
+  const activeCard = document.getElementById("active-session-card");
+  function showActiveSession() {
+    const session = sessions.readActive();
+    activeCard.hidden = !session;
+    if (!session) return;
+    document.getElementById("active-session-description").textContent =
+      `${sessions.apps[session.appId]} · ${session.reason} · ${session.intendedMinutes} min goal`;
+    document.getElementById("resume-session").href = window.IC_NAV.href("intention", { app: session.appId });
+  }
+
+  window.addEventListener("pageshow", showActiveSession);
+  window.addEventListener("storage", event => {
+    if ([null, sessions.activeKey, sessions.historyKey].includes(event.key)) showActiveSession();
+  });
+  showActiveSession();
 })();
