@@ -47,11 +47,11 @@ Every screen has a **bottom navigation bar** (Home · Calendar · Insights · Se
 
 | Screen | File | What it does |
 |---|---|---|
-| **Home / Dashboard** | `index.html` | Usage overview, list of social apps (Instagram, TikTok, YouTube), shortcuts to Calendar and Insights, recent session, and a Settings button. Tapping an app simulates opening it. |
+| **Home / Dashboard** | `index.html` | Usage for the most recent saved session date (October 15 demo data by default), app shortcuts for Instagram, TikTok and YouTube, and a Resume button during an active session. The Calendar shortcut opens the same date. |
 | **Intention Checker** | `pages/intention.html` | Pick a **reason** (Messages, Friends, Entertainment, Create content) and an **intended duration** (5/10/15/30 min), then **Start Session**. You'll see a simulated active session with a reminder (**Keep going** / **Close App**). Closing shows a **session summary** (reason, intended time, demo actual time). |
 | **Reminder Settings** | `pages/reminders.html` | Choose an app, toggle reminders, set the frequency (5/10/15/30 min), and pick notification preferences such as vibration. You can **preview** a reminder and **save**. Each app keeps its own settings. |
-| **Calendar** | `pages/calendar.html` | Monthly calendar of past sessions (opens on **October 2026**). Use **‹ / ›** to change months. Each date is marked **Within time**, **Exceeded time**, or **No usage**. Select a date to list its sessions, then **View details**. Arrow keys move between dates. |
-| **Session Details & Insights** | `pages/session-details.html` | Inspect a session's reason, intended vs. actual time, and **compare** it with another day. **View Insights → Next → Action Plan → Go to Settings** takes you from reflection to changing your reminders. |
+| **Calendar** | `pages/calendar.html` | Monthly calendar of past sessions. Use **‹ / ›** to change months, or **View October demo history** to return to the sample dates. Select a date to list its sessions, then choose **View details** or **Compare**. Arrow keys move between dates. |
+| **Session Details & Insights** | `pages/session-details.html` | Inspect a session's reason, intended vs. actual time, and **compare** it with another day. **Insights** lets you switch between apps and is split into tabs: **Overview** (what's going well, plus shortcuts), **Patterns** (e.g. late-night use, often going over, reasons that run long), **Tips** (personalized recommendations and **Try instead** activities: walking, reading, exercising, studying, screen-free breaks), and **Charts**. **Next → Action Plan** suggests a reminder and habit goals for the week; **Go to Settings** opens that app's reminders. |
 
 ### Walkthrough: the three test tasks
 
@@ -69,7 +69,7 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 
 ## Data and storage
 
-- **Historical sessions** are hardcoded in `js/session-data.js`. `js/data.js` is the single data source every page reads from: it combines those fixed sessions with sessions completed in the demo (saved in localStorage under `ic.demoSessions`). October 15, 2026 is the demo's "today"; no usage is shown after it.
+- **Session history** combines sample data ending October 15, 2026 with sessions completed in the demo. Completed sessions are saved in `ic.demoSessions` on their actual local start date. Home, Calendar, Session Details and Insights use the same records through `js/data.js`.
 - **Your choices** (reminder settings, the current intention) are saved in your browser's **localStorage**. They stay on your device only. There are no accounts, server, or database.
 - **Reset the demo:** clear the site data in your browser (DevTools → Application → Local Storage → delete the `ic.*` keys), or open the app in a private/incognito window.
 
@@ -77,10 +77,11 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 
 ## Limitations
 
-- **Simulated only:** no real phone usage tracking, app interception, OS notifications, or background timers. "Actual time" in the session summary is a demo estimate.
-- **Fixed demo history:** past sessions only exist from late September to mid-October 2026. Other months show "No sessions recorded", and new intentions you set are not added to the calendar.
+- **Simulated only:** no real phone usage tracking, app interception, or OS notifications. The summary measures the time between starting and ending a demo session, including time spent away from the demo screen.
+- **Future dates:** usage is shown only for today or earlier according to the device's local date.
 - **Saved settings are per browser:** they don't sync across devices or browsers and are lost if site data is cleared. Some browsers (notably Safari) may not keep localStorage for files opened via `file://`; use a local server if that happens.
 - **Fixed demo apps:** only Instagram, TikTok, and YouTube.
+- **Rule-based insights:** patterns and recommendations come from fixed rules in `js/insights-rules.js` applied to sample history and completed demo sessions.
 
 ---
 
@@ -90,7 +91,7 @@ These are the scenarios from our usability testing (DP3). Use them to try the ap
 - **Structure:** `index.html` (Home), `pages/` (other screens), `css/` (`global.css` shared + one stylesheet per page), `js/` (`navigation.js` shared + one script per page + data files), `docs/` (design and task docs, screenshots), `tests/`.
 - **Automated tests (optional, requires [Node.js](https://nodejs.org) 18+):**
   ```bash
-  node --test tests/reminders-storage.test.cjs
+  node --test tests/*.test.cjs
   ```
 - **Manual acceptance tests:** see [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 - **Further docs:** [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UI_REFERENCE.md](docs/UI_REFERENCE.md), [AGENTS.md](AGENTS.md).

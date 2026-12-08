@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../css/calendar.css">
   <script src="../js/navigation.js" defer></script>
+  <script src="../js/session-storage.js" defer></script>
   <script src="../js/session-data.js" defer></script>
   <script src="../js/data.js" defer></script>
   <script src="../js/calendar.js" defer></script>
@@ -26,6 +27,7 @@
 
       <p class="muted calendar-intro">Pick a date to see its sessions, then choose Compare on a session to compare it with another date.</p>
       <a class="button button-secondary compare-shortcut" id="compare-shortcut" href="#session-list">Compare sessions across dates</a>
+      <a class="button button-quiet" id="sample-history-link" href="?date=2026-10-15" hidden>View October demo history</a>
       <section class="card calendar-card" aria-labelledby="month-label">
         <div class="month-nav">
           <button type="button" class="month-button" id="prev-month" aria-label="Previous month"><span aria-hidden="true">‹</span></button>
@@ -38,7 +40,7 @@
           <li><span class="marker is-over" aria-hidden="true"></span>Exceeded time</li>
           <li><span class="marker is-none" aria-hidden="true"></span>No usage</li>
           <li><span class="legend-selected" aria-hidden="true">8</span>Selected date</li>
-          <li><span class="legend-today" aria-hidden="true">8</span>Demo today</li>
+          <li><span class="legend-today" aria-hidden="true">8</span>Today</li>
         </ul>
         <div class="weekdays" aria-hidden="true">
           <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
@@ -53,7 +55,7 @@
         <ul class="session-list" id="session-list"></ul>
       </section>
 
-      <p class="muted demo-note">Demo data: October 15, 2026 is the demo's "today". Sessions are fixed sample history plus any sessions completed in this demo, not real phone records.</p>
+      <p class="muted demo-note">Sample history ends October 15, 2026. Sessions you complete in the demo appear on the date you started them.</p>
       <noscript><p class="notice">JavaScript is off. The calendar needs JavaScript; <a href="../index.html">return to Home</a>.</p></noscript>
     </main>
     <nav class="bottom-nav" data-bottom-nav aria-label="Main navigation"></nav>

@@ -1,7 +1,8 @@
 .calendar-page { display: grid; align-content: start; gap: var(--space-3); }
 
 .calendar-page .compare-banner { display: grid; gap: var(--space-3); background: var(--color-selected); border-color: var(--color-accent); font-size: .9rem; }
-.calendar-page .compare-banner[hidden], .calendar-page .compare-shortcut[hidden] { display: none; }
+.calendar-page .compare-banner[hidden], .calendar-page .compare-shortcut[hidden],
+.calendar-page #sample-history-link[hidden] { display: none; }
 .calendar-page .calendar-intro { font-size: .9rem; }
 .calendar-page .compare-shortcut { width: 100%; text-align: center; }
 .calendar-page .compare-shortcut[aria-disabled="true"] { color: var(--color-muted); background: transparent; cursor: not-allowed; }

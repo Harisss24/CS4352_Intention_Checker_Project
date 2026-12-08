@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const fixtures = window.IC_SESSION_DATA;
-  const STORAGE_KEY = "ic.demoSessions";
+  const sessionRecords = window.IC_SESSIONS;
   const DEMO_TODAY = "2026-10-15";
   const DAILY_REFERENCE_MINUTES = 120;
   const apps = fixtures.apps;
@@ -9,38 +9,52 @@
 
   const pad = n => String(n).padStart(2, "0");
   function parseDate(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
+    if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
     const [y, m, d] = iso.split("-").map(Number);
     const date = new Date(y, m - 1, d);
     return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null;
   }
-  const isFuture = iso => iso > DEMO_TODAY;
-  const overrun = s => s.actualMinutes - s.intendedMinutes;
+  function localToday() {
+    const now = new Date();
+    return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  }
+  const isFuture = iso => iso > localToday();
+  const secondsOf = s => s.actualSeconds ?? Math.round(s.actualMinutes * 60);
+  const overrun = s => (secondsOf(s) - s.intendedMinutes * 60) / 60;
   const isMinutes = n => Number.isInteger(n) && n > 0 && n <= 24 * 60;
   const isClock = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || "");
 
   function isValidCompleted(s) {
     return s && typeof s === "object" &&
-      typeof s.id === "string" && s.id.startsWith("demo-") &&
+      typeof s.id === "string" && s.id.length > 0 &&
       appIds.has(s.appId) && parseDate(s.date) && !isFuture(s.date) &&
       isClock(s.startedAt) && typeof s.reason === "string" && s.reason.length > 0 &&
-      isMinutes(s.intendedMinutes) && isMinutes(s.actualMinutes);
+      isMinutes(s.intendedMinutes) && Number.isFinite(s.actualMinutes) && s.actualMinutes >= 0 &&
+      Number.isSafeInteger(secondsOf(s)) && secondsOf(s) >= 0;
   }
 
   function readCompleted() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return Array.isArray(parsed) ? parsed.filter(isValidCompleted) : [];
-    } catch (_) {
+      return sessionRecords.readHistory().filter(isValidCompleted).map(s => ({
+        ...s,
+        actualMinutes: secondsOf(s) / 60,
+        completedInDemo: true
+      }));
+    } catch {
       return [];
     }
+  }
+
+  function usageDate() {
+    const latest = readCompleted().reduce((date, session) => session.date > date ? session.date : date, "");
+    return latest || (isFuture(DEMO_TODAY) ? localToday() : DEMO_TODAY);
   }
 
   const byDateThenTime = (a, b) => a.date.localeCompare(b.date) || (a.startedAt || "").localeCompare(b.startedAt || "");
 
   function sessions() {
     return fixtures.sessions
-      .filter(s => !isFuture(s.date))
+      .filter(s => s.date <= DEMO_TODAY && !isFuture(s.date))
       .concat(readCompleted())
       .sort(byDateThenTime);
   }
@@ -52,32 +66,17 @@
     const list = sessionsOn(iso);
     const perApp = apps.map(app => ({
       ...app,
-      actualMinutes: list.filter(s => s.appId === app.id).reduce((sum, s) => sum + s.actualMinutes, 0)
+      actualMinutes: list.filter(s => s.appId === app.id).reduce((sum, s) => sum + secondsOf(s), 0) / 60
     }));
-    return { date: iso, sessions: list, apps: perApp, totalMinutes: perApp.reduce((sum, a) => sum + a.actualMinutes, 0) };
+    return { date: iso, sessions: list, apps: perApp, totalMinutes: list.reduce((sum, s) => sum + secondsOf(s), 0) / 60 };
   }
 
-  function addCompletedSession({ appId, reason, intendedMinutes, actualMinutes, startedAt }) {
-    const when = new Date(startedAt || Date.now());
-    const session = {
-      id: "demo-" + when.getTime(),
-      appId,
-      date: DEMO_TODAY,
-      startedAt: pad(when.getHours()) + ":" + pad(when.getMinutes()),
-      reason,
-      intendedMinutes,
-      actualMinutes,
-      note: "Completed in this demo"
-    };
-    if (!isValidCompleted(session)) return null;
-    try {
-      const list = readCompleted().filter(s => s.id !== session.id);
-      list.push(session);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      return session;
-    } catch (_) {
-      return null;
-    }
+  function formatDuration(minutes) {
+    const seconds = Math.round(minutes * 60);
+    const wholeMinutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    if (!remainder) return wholeMinutes + " min";
+    return (wholeMinutes ? wholeMinutes + " min " : "") + remainder + " sec";
   }
 
   window.IC_DATA = Object.freeze({
@@ -85,12 +84,14 @@
     demoToday: DEMO_TODAY,
     dailyReferenceMinutes: DAILY_REFERENCE_MINUTES,
     parseDate,
+    localToday,
     isFuture,
     overrun,
+    formatDuration,
     sessions,
     sessionById,
     sessionsOn,
     usageOn,
-    addCompletedSession
+    usageDate
   });
 })();

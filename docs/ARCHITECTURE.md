@@ -44,9 +44,9 @@ Five independently owned frontend pages: Dashboard (P5), Intention (P1), Reminde
 `js/data.js` owns `window.IC_DATA = { apps: [...], sessions: [...] }` or a team-approved equivalent; all consumers must use the SAME interface. Dates must be parsed as local calendar dates, not blindly `new Date('YYYY-MM-DD')` when timezone might shift day. Include explicit demo sessions for October 14 and 15, with distinguishable overruns and verified expected comparison. Optional Oct 12 record supports the original walkthrough. No real phone telemetry.
 
 ## Proposed storage keys
-- `ic.currentIntention` — `{appId,reason,intendedMinutes,createdAt}`
+- `ic.currentIntention` — `{id,appId,reason,intendedMinutes,createdAt,status:"active"}`. The original start time drives the timer and Home's resume link. Older active records without an ID still resume.
 - `ic.reminderSettings` — object keyed by appId with `{enabled,frequencyMinutes,vibration,notificationStyle}`
-- `ic.demoSessions` — optional array of completed simulated sessions, separate from immutable fixtures
+- `ic.demoSessions` — array of completed simulated sessions, separate from immutable fixtures. Each record has `id`, `appId`, local start `date` and `startedAt`, `reason`, `intendedMinutes`, `actualSeconds`, `actualMinutes` (seconds divided by 60), and an ISO `endedAt`. `js/session-storage.js` writes one record per session. The shared `js/data.js` reads that history for Home, Calendar, Session Details and Insights. It accepts earlier records with only `actualMinutes`. Sample dates end on October 15, 2026. Saved sessions keep their local start date and dates after the device's today show no usage.
 - `ic.compareSessionIds` — optional pair of IDs; URL parameters are preferred for shareable navigation.
 Validate values when reading localStorage; fall back to defaults if unavailable/corrupt. For browser-only demos, vibration and notifications are simulated in UI, not promised as OS features.
 

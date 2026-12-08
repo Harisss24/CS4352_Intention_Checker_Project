@@ -4,7 +4,7 @@
   const nav = window.IC_NAV;
   const params = new URLSearchParams(location.search);
   const DEMO_TODAY = data.demoToday;
-  const demoTodayDate = data.parseDate(DEMO_TODAY);
+  const today = data.localToday();
 
   const appsById = new Map(data.apps.map(app => [app.id, app]));
   const allSessions = data.sessions();
@@ -40,8 +40,8 @@
 
   const overrun = data.overrun;
   function describeDifference(diff) {
-    if (diff > 0) return diff + " min over";
-    if (diff < 0) return -diff + " min under";
+    if (diff > 0) return data.formatDuration(diff) + " over";
+    if (diff < 0) return data.formatDuration(-diff) + " under";
     return "right on time";
   }
   function dayStatus(iso) {
@@ -54,15 +54,14 @@
     over: "exceeded intended time",
     within: "within intended time",
     none: "no usage",
-    future: "after the demo date, no usage yet"
+    future: "upcoming, no usage yet"
   };
 
   const compareBase = sessionsById.get(params.get("compareWith")) || null;
   const requested = parseIso(params.get("date"));
-  let selected = requested ? params.get("date") : DEMO_TODAY;
-  let view = requested
-    ? { year: requested.getFullYear(), month: requested.getMonth() }
-    : { year: demoTodayDate.getFullYear(), month: demoTodayDate.getMonth() };
+  let selected = requested ? params.get("date") : data.usageDate();
+  const firstDate = parseIso(selected);
+  let view = { year: firstDate.getFullYear(), month: firstDate.getMonth() };
 
   function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -124,7 +123,7 @@
     const monthSessions = allSessions.filter(s => s.date.startsWith(monthStart.slice(0, 8)));
     const overCount = monthSessions.filter(s => overrun(s) > 0).length;
     if (data.isFuture(monthStart)) {
-      monthSummary.textContent = "This month is after the demo date (" + shortDate(DEMO_TODAY) + "), so there is no usage yet.";
+      monthSummary.textContent = "This month is in the future. There is no usage yet.";
     } else if (monthSessions.length) {
       monthSummary.textContent = plural(monthSessions.length, "session") + " this month · " + overCount + " exceeded intended time";
     } else {
@@ -142,9 +141,9 @@
       const iso = toIso(year, month, d);
       const status = dayStatus(iso);
       const count = (sessionsByDate.get(iso) || []).length;
-      const isToday = iso === DEMO_TODAY;
+      const isToday = iso === today;
       const isSelected = iso === selected;
-      const label = longDate(iso) + (isToday ? ", demo today" : "") + (isSelected ? ", selected" : "") + ", " +
+      const label = longDate(iso) + (isToday ? ", today" : "") + (isSelected ? ", selected" : "") + ", " +
         (count ? plural(count, "session") + ", " : "") + statusText[status];
       grid.append(el("button", {
         type: "button",
@@ -179,13 +178,15 @@
 
   function renderDay() {
     const list = sessionsByDate.get(selected) || [];
-    dayHeading.textContent = longDate(selected) + (selected === DEMO_TODAY ? " · Demo today" : "");
+    dayHeading.textContent = longDate(selected) + (selected === DEMO_TODAY ? " · Demo reference date" : "");
+    document.getElementById("sample-history-link").hidden = Boolean(compareBase) ||
+      selected.slice(0, 7) === DEMO_TODAY.slice(0, 7) || data.isFuture(DEMO_TODAY);
     sessionList.replaceChildren();
     renderCompareShortcut();
 
     if (data.isFuture(selected)) {
-      daySummary.textContent = "This date is after the demo date (" + shortDate(DEMO_TODAY) + "), so there is no usage to show yet.";
-      sessionList.append(el("li", { class: "empty-state" }, "Choose " + shortDate(DEMO_TODAY) + " or an earlier date to review sessions."));
+      daySummary.textContent = "This date is in the future. There is no usage to show yet.";
+      sessionList.append(el("li", { class: "empty-state" }, "Choose today or an earlier date to review sessions."));
       return;
     }
 
@@ -198,7 +199,7 @@
 
     const intended = list.reduce((sum, s) => sum + s.intendedMinutes, 0);
     const actual = list.reduce((sum, s) => sum + s.actualMinutes, 0);
-    daySummary.textContent = plural(list.length, "session") + " · " + actual + " min used of " + intended + " min intended";
+    daySummary.textContent = plural(list.length, "session") + " · " + data.formatDuration(actual) + " used of " + data.formatDuration(intended) + " intended";
 
     list.forEach(s => {
       const app = appOf(s);
@@ -211,9 +212,9 @@
           el("div", { class: "session-body" },
             el("h3", { class: "session-title" }, app.name, s.startedAt && el("span", { class: "muted session-time" }, formatClock(s.startedAt))),
             el("p", { class: "muted session-reason" }, "Reason: " + s.reason),
-            el("p", { class: "session-minutes" }, "Intended " + s.intendedMinutes + " min · Actual " + s.actualMinutes + " min"),
+            el("p", { class: "session-minutes" }, "Intended " + data.formatDuration(s.intendedMinutes) + " · Actual " + data.formatDuration(s.actualMinutes)),
             el("p", { class: "status-pill is-" + status }, describeDifference(diff)),
-            s.id.startsWith("demo-") && el("p", { class: "muted session-note" }, "Completed in this demo"))),
+            s.completedInDemo && el("p", { class: "muted session-note" }, "Completed in this demo"))),
         el("div", { class: "session-actions" }, sessionActions(s))));
     });
   }
@@ -232,8 +233,8 @@
 
   function shiftMonth(delta) {
     const next = new Date(view.year, view.month + delta, 1);
-    const sameMonthAsToday = next.getFullYear() === demoTodayDate.getFullYear() && next.getMonth() === demoTodayDate.getMonth();
-    selectDate(sameMonthAsToday ? DEMO_TODAY : toIso(next.getFullYear(), next.getMonth(), 1), false);
+    const monthStart = toIso(next.getFullYear(), next.getMonth(), 1);
+    selectDate(today.startsWith(monthStart.slice(0, 7)) ? today : monthStart, false);
   }
 
   grid.addEventListener("click", event => {
@@ -273,4 +274,7 @@
   renderDay();
   if (requested || compareBase) updateUrl();
   if (nav) nav.render("calendar");
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+  });
 })();

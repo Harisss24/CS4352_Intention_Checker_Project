@@ -1,6 +1,8 @@
 .dashboard { display: grid; align-content: start; gap: var(--space-3); }
 .dashboard .demo-caption { display: flex; align-items: center; gap: var(--space-2); font-size: .75rem; color: var(--color-muted); flex-wrap: wrap; }
 .dashboard .demo-badge { padding: .1rem .45rem; color: var(--color-accent); background: var(--color-selected); border-radius: .35rem; font-weight: 650; }
+.dashboard .active-session-card { border-color: var(--color-accent); }
+.dashboard .active-session-card p { margin: var(--space-2) 0 var(--space-3); }
 .settings-link { font-size: .8rem; padding: .5rem; }
 .settings-link .icon { width: 20px; height: 20px; }
 .dashboard .usage-total { text-align: right; margin-top: .5rem; }
