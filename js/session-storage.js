@@ -97,6 +97,6 @@
 
   window.IC_SESSIONS = Object.freeze({
     apps, activeKey: ACTIVE_KEY, historyKey: HISTORY_KEY,
-    elapsedSeconds, readActive, start, findCompleted, buildRecord, complete
+    elapsedSeconds, readActive, readHistory, start, findCompleted, buildRecord, complete
   });
 })();

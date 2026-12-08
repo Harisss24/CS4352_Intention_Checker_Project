@@ -46,7 +46,7 @@ Five independently owned frontend pages: Dashboard (P5), Intention (P1), Reminde
 ## Proposed storage keys
 - `ic.currentIntention` — `{id,appId,reason,intendedMinutes,createdAt,status:"active"}`. The original start time drives the timer and Home's resume link. Older active records without an ID still resume.
 - `ic.reminderSettings` — object keyed by appId with `{enabled,frequencyMinutes,vibration,notificationStyle}`
-- `ic.demoSessions` — array of completed simulated sessions, separate from immutable fixtures. Each record has `id`, `appId`, local start `date` and `startedAt`, `reason`, `intendedMinutes`, `actualSeconds`, `actualMinutes` (seconds divided by 60, without rounding to whole minutes), and an ISO `endedAt`. Use `actualSeconds` when comparing goal outcomes for completed sessions. Task 2.3 connects this history to the usage views.
+- `ic.demoSessions` — array of completed simulated sessions, separate from immutable fixtures. Each record has `id`, `appId`, local start `date` and `startedAt`, `reason`, `intendedMinutes`, `actualSeconds`, `actualMinutes` (seconds divided by 60), and an ISO `endedAt`. `js/session-storage.js` writes one record per session. The shared `js/data.js` reads that history for Home, Calendar, Session Details and Insights. It accepts earlier records with only `actualMinutes`. Sample dates end on October 15, 2026. Saved sessions keep their local start date and dates after the device's today show no usage.
 - `ic.compareSessionIds` — optional pair of IDs; URL parameters are preferred for shareable navigation.
 Validate values when reading localStorage; fall back to defaults if unavailable/corrupt. For browser-only demos, vibration and notifications are simulated in UI, not promised as OS features.
 

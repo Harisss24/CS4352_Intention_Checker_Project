@@ -10,8 +10,9 @@
   <link rel="stylesheet" href="css/global.css">
   <link rel="stylesheet" href="css/dashboard.css">
   <script src="js/navigation.js" defer></script>
-  <script src="js/dashboard-data.js" defer></script>
   <script src="js/session-storage.js" defer></script>
+  <script src="js/session-data.js" defer></script>
+  <script src="js/data.js" defer></script>
   <script src="js/dashboard.js" defer></script>
 </head>
 <body data-page="home">
@@ -22,29 +23,29 @@
       <a class="button button-quiet settings-link" href="pages/reminders.html"><span data-icon="settings"></span>Reminders</a>
     </header>
     <main id="main" class="page-content dashboard" tabindex="-1">
-      <p class="demo-caption"><span class="demo-badge">Demo</span> October 15, 2026 · Sample usage</p>
+      <p class="demo-caption"><span class="demo-badge">Demo</span> <span id="usage-date">October 15, 2026 · Sample usage</span></p>
       <section class="card active-session-card" id="active-session-card" aria-labelledby="active-session-heading" hidden>
         <h2 id="active-session-heading">Active demo session</h2>
         <p class="muted" id="active-session-description"></p>
         <a class="button button-secondary" id="resume-session" href="pages/intention.html">Resume session</a>
       </section>
       <section class="card usage-card" aria-labelledby="usage-heading">
-        <h2 id="usage-heading">Today's Usage <span class="muted">(demo)</span></h2>
-        <p class="usage-total"><strong id="usage-total">1h 19m</strong><span class="muted"> / 2h 00m</span></p>
-        <progress id="usage-progress" max="120" value="79" aria-label="Demo usage toward a two-hour daily reference">79 of 120 minutes</progress>
-        <p class="muted usage-note" id="usage-note">41 minutes remaining of the demo daily reference.</p>
+        <h2 id="usage-heading">Daily usage</h2>
+        <p class="usage-total"><strong id="usage-total">1h 05m</strong><span class="muted"> / 2h 00m</span></p>
+        <progress id="usage-progress" max="120" value="65" aria-label="Demo usage toward a two-hour daily reference">65 of 120 minutes</progress>
+        <p class="muted usage-note" id="usage-note">55 minutes remaining of the demo daily reference.</p>
       </section>
       <section class="card apps-card" aria-labelledby="apps-heading">
         <h2 id="apps-heading">Start a demo session</h2>
         <p class="muted section-hint">Choose an app to set an intention, or customize its reminders.</p>
         <ul class="app-list" id="app-list">
-          <li><a class="app-row" href="pages/intention.html?app=instagram"><span class="app-icon app-icon-instagram" aria-hidden="true">Ig</span><span class="app-name">Instagram</span><span class="app-time">42m</span><span class="chevron" aria-hidden="true">›</span></a><a class="app-reminders" href="pages/reminders.html?app=instagram"><span class="app-reminders-icon" data-icon="settings" aria-hidden="true"></span><span>Instagram reminder settings</span></a></li>
+          <li><a class="app-row" href="pages/intention.html?app=instagram"><span class="app-icon app-icon-instagram" aria-hidden="true">Ig</span><span class="app-name">Instagram</span><span class="app-time">28m</span><span class="chevron" aria-hidden="true">›</span></a><a class="app-reminders" href="pages/reminders.html?app=instagram"><span class="app-reminders-icon" data-icon="settings" aria-hidden="true"></span><span>Instagram reminder settings</span></a></li>
           <li><a class="app-row" href="pages/intention.html?app=tiktok"><span class="app-icon app-icon-tiktok" aria-hidden="true">Tk</span><span class="app-name">TikTok</span><span class="app-time">25m</span><span class="chevron" aria-hidden="true">›</span></a><a class="app-reminders" href="pages/reminders.html?app=tiktok"><span class="app-reminders-icon" data-icon="settings" aria-hidden="true"></span><span>TikTok reminder settings</span></a></li>
           <li><a class="app-row" href="pages/intention.html?app=youtube"><span class="app-icon app-icon-youtube" aria-hidden="true">▶</span><span class="app-name">YouTube</span><span class="app-time">12m</span><span class="chevron" aria-hidden="true">›</span></a><a class="app-reminders" href="pages/reminders.html?app=youtube"><span class="app-reminders-icon" data-icon="settings" aria-hidden="true"></span><span>YouTube reminder settings</span></a></li>
         </ul>
       </section>
       <div class="dashboard-shortcuts" aria-label="Explore your usage">
-        <a class="card shortcut" href="pages/calendar.html?date=2026-10-15"><span data-icon="calendar"></span><span>View Calendar</span><small class="muted">Review & compare</small></a>
+        <a class="card shortcut" id="usage-calendar" href="pages/calendar.html?date=2026-10-15"><span data-icon="calendar"></span><span>View Calendar</span><small class="muted">Review & compare</small></a>
         <a class="card shortcut" href="pages/session-details.html?view=insights"><span data-icon="insights"></span><span>Insights</span><small class="muted">Patterns & next steps</small></a>
       </div>
       <p class="simulation-note muted">A practice space for intentional use. App launches, usage and reminders are simulated.</p>

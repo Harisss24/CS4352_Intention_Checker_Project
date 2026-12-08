@@ -1,50 +1,53 @@
 (() => {
   "use strict";
-  const data = window.IC_SESSION_DATA;
+  const data = window.IC_DATA;
+  const allSessions = data.sessions();
   const nav = window.IC_NAV;
   const insights = window.IC_INSIGHTS; // rule engine in js/insights-rules.js
   const params = new URLSearchParams(location.search);
   const view = document.getElementById("view");
   const appsById = new Map(data.apps.map(app => [app.id, app]));
-  const sessionsById = new Map(data.sessions.map(session => [session.id, session]));
+  const sessionsById = new Map(allSessions.map(session => [session.id, session]));
   const DEFAULT_APP = "instagram";
 
   // ---------- Calculations and formatting ----------
 
-  // Parse YYYY-MM-DD as a local calendar date; new Date("2026-10-15") is UTC and can shift the day.
-  function parseDate(iso) {
-    const [year, month, day] = iso.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  }
+  const { parseDate, formatDuration, overrun } = data;
   const formatDate = iso => parseDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const shortDate = iso => parseDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const minutesOfDay = hhmm => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
   function formatClock(total) {
-    const minutes = ((total % 1440) + 1440) % 1440;
+    const minutes = ((Math.floor(total) % 1440) + 1440) % 1440;
     const h = Math.floor(minutes / 60);
     return (h % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM");
   }
-  const timeRange = s => formatClock(minutesOfDay(s.startedAt)) + " – " + formatClock(minutesOfDay(s.startedAt) + s.actualMinutes);
+  function timeRange(s) {
+    const start = minutesOfDay(s.startedAt);
+    const elapsedEnd = Date.parse(s.endedAt);
+    const end = new Date(elapsedEnd);
+    const endMinutes = Number.isFinite(elapsedEnd) ? end.getHours() * 60 + end.getMinutes() : start + s.actualMinutes;
+    return formatClock(start) + " – " + formatClock(endMinutes);
+  }
 
   // Overrun is actual minus intended: positive = over, zero or negative = within.
-  const overrun = s => s.actualMinutes - s.intendedMinutes;
   const status = s => overrun(s) > 0 ? "over" : "within";
   function describeDifference(diff) {
-    if (diff > 0) return diff + " min over";
-    if (diff < 0) return -diff + " min under";
+    if (diff > 0) return formatDuration(diff) + " over";
+    if (diff < 0) return formatDuration(-diff) + " under";
     return "right on time";
   }
   const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
-  const signed = diff => (diff > 0 ? "+" : diff < 0 ? "−" : "") + Math.abs(diff) + " min";
+  const signed = diff => (diff > 0 ? "+" : diff < 0 ? "−" : "") + formatDuration(Math.abs(diff));
 
   // Plain-language answer to "which session exceeded its intended time more?"
+  const sessionLabel = s => (appsById.get(s.appId) || { name: s.appId }).name + " on " + shortDate(s.date);
   function verdict(a, b) {
     const da = overrun(a), db = overrun(b);
     if (Math.max(da, db) <= 0) return "Neither session went over its intended time.";
-    if (da === db) return "Both sessions went over by the same amount (" + da + " min).";
+    if (da === db) return "Both sessions went over by the same amount (" + formatDuration(da) + ").";
     const [more, less] = da > db ? [a, b] : [b, a];
-    return shortDate(more.date) + " exceeded its intended time more: " + describeDifference(overrun(more)) +
-      ", while " + shortDate(less.date) + " was " + describeDifference(overrun(less)) + ".";
+    return sessionLabel(more) + " exceeded its intended time more: " + describeDifference(overrun(more)) +
+      ", while " + sessionLabel(less) + " was " + describeDifference(overrun(less)) + ".";
   }
 
   // Returns [a, b] only for two existing sessions from different dates.
@@ -115,7 +118,7 @@
       el("span", {}, label),
       el("span", { class: "usage-bar-track", "aria-hidden": "true" },
         el("span", { class: "usage-bar-fill is-" + kind, style: "width:" + (minutes / scale * 100) + "%" })),
-      el("span", { class: "usage-bar-value" }, minutes + " min"));
+      el("span", { class: "usage-bar-value" }, formatDuration(minutes)));
     return el("div", { class: "usage-bars" },
       bar("Intended", s.intendedMinutes, "intended"),
       bar("Actual", s.actualMinutes, status(s)));
@@ -136,8 +139,8 @@
         detailList([
           ["Date", formatDate(s.date)],
           ["Time", timeRange(s)],
-          ["Intended time", s.intendedMinutes + " minutes"],
-          ["Actual time", s.actualMinutes + " minutes", "is-" + status(s) + "-text"],
+          ["Intended time", formatDuration(s.intendedMinutes)],
+          ["Actual time", formatDuration(s.actualMinutes), "is-" + status(s) + "-text"],
           ["Difference", signed(diff) + " (" + describeDifference(diff) + ")", "is-" + status(s) + "-text"],
           ["Reason", s.reason]
         ])),
@@ -152,7 +155,7 @@
 
   function renderPicker(base) {
     const app = appsById.get(base.appId);
-    const candidates = data.sessions
+    const candidates = allSessions
       .filter(s => s.appId === base.appId && s.date !== base.date)
       .sort((a, b) => b.date.localeCompare(a.date));
     setView({ page: "calendar", heading: "Compare Sessions", back: { href: routes.details(base.id), label: "session details" } });
@@ -165,7 +168,7 @@
           ? el("ul", { class: "candidate-list" }, candidates.map(s => el("li", {},
             el("a", { class: "card candidate", href: routes.compare(base, s) },
               el("span", { class: "candidate-title" }, formatDate(s.date), el("span", { class: "chevron", "aria-hidden": "true" }, "›")),
-              el("small", { class: "muted" }, s.reason + " · " + s.actualMinutes + " of " + s.intendedMinutes + " min"),
+              el("small", { class: "muted" }, s.reason + " · " + formatDuration(s.actualMinutes) + " of " + formatDuration(s.intendedMinutes)),
               el("small", { class: "is-" + status(s) + "-text" }, capitalize(describeDifference(overrun(s))))))))
           : el("p", { class: "notice" }, "No other " + app.name + " sessions on different dates yet.")),
       button("Find a date in the Calendar", nav.href("calendar", { date: base.date, compareWith: base.id }), "secondary"));
@@ -173,16 +176,17 @@
 
   function compareCard(s, highlighted) {
     const diff = overrun(s);
-    return el("section", { class: "card compare-card" + (highlighted ? " is-highlight" : ""), "aria-label": formatDate(s.date) + " session" },
+    return el("section", { class: "card compare-card" + (highlighted ? " is-highlight" : ""), "aria-label": (appsById.get(s.appId) || { name: s.appId }).name + " session on " + formatDate(s.date) },
       el("span", { class: "compare-flag" + (highlighted ? "" : " is-placeholder"), "aria-hidden": highlighted ? null : "true" }, "Exceeded more"),
+      el("div", { class: "compare-app" }, appBadge(appsById.get(s.appId) || { id: s.appId, name: s.appId, badge: "?" }), el("span", {}, (appsById.get(s.appId) || { name: s.appId }).name)),
       el("h2", {}, shortDate(s.date)),
       el("p", { class: "compare-diff is-" + status(s) + "-text" }, signed(diff)),
       el("p", { class: "muted" }, describeDifference(diff)),
       usageBars(s),
       detailList([
         ["Reason", s.reason],
-        ["Intended", s.intendedMinutes + " min"],
-        ["Actual", s.actualMinutes + " min"]
+        ["Intended", formatDuration(s.intendedMinutes)],
+        ["Actual", formatDuration(s.actualMinutes)]
       ]));
   }
 
@@ -257,7 +261,7 @@
   function appSwitcher(currentId) {
     return el("section", { class: "card", "aria-labelledby": "apps-heading" },
       el("h2", { id: "apps-heading" }, "Choose an app"),
-      el("ul", { class: "app-switch" }, insights.compareApps(data.sessions, data.apps).map(row =>
+      el("ul", { class: "app-switch" }, insights.compareApps(allSessions, data.apps).map(row =>
         el("li", {}, el("a", {
           class: "app-switch-link",
           href: routes.insights(null, row.app.id),
@@ -280,7 +284,7 @@
   function renderInsights(appId, pair) {
     const app = appsById.get(appId);
     const compare = pair && pair[0].id + "," + pair[1].id;
-    const sessions = data.sessions.filter(s => s.appId === appId);
+    const sessions = allSessions.filter(s => s.appId === appId);
     setView({ page: "insights", heading: "Insights", back: pair && { href: routes.compare(...pair), label: "comparison" } });
 
     if (!sessions.length) {
@@ -291,8 +295,9 @@
     const totals = result.stats.minutesByPart;
     const peak = totals.find(t => t.part === result.stats.peakPart);
     const over = sessions.filter(s => overrun(s) > 0);
-    const average = Math.round(sessions.reduce((sum, s) => sum + overrun(s), 0) / sessions.length);
+    const average = Math.round(sessions.reduce((sum, s) => sum + overrun(s), 0) * 60 / sessions.length) / 60;
     const worst = sessions.reduce((max, s) => overrun(s) > overrun(max) ? s : max);
+    const maxDuration = Math.max(...sessions.map(s => s.actualMinutes), 1 / 60);
 
     const initialTab = INSIGHT_TABS.includes(params.get("tab")) ? params.get("tab") : "overview";
     const countOf = (n, word) => n + " " + word + (n === 1 ? "" : "s");
@@ -349,16 +354,16 @@
         el("h2", { id: "time-heading" }, "Usage by time of day"),
         el("ol", { class: "time-chart", "aria-label": app.name + " minutes by time of day" }, totals.map(t =>
           el("li", { class: t === peak ? "is-top" : null },
-            el("span", {}, t.minutes + "m"),
-            el("span", { class: "bar", "aria-hidden": "true", style: "height:" + (t.minutes / peak.minutes * 70) + "%" }),
+            el("span", {}, formatDuration(t.minutes)),
+            el("span", { class: "bar", "aria-hidden": "true", style: "height:" + (peak?.minutes ? t.minutes / peak.minutes * 70 : 0) + "%" }),
             el("span", {}, t.part.label)))),
-        el("p", {}, "You tend to spend more time on " + app.name + " " + peak.part.phrase + ".")),
+        el("p", {}, peak?.minutes ? "You tend to spend more time on " + app.name + " " + peak.part.phrase + "." : "No elapsed time recorded yet.")),
       el("section", { class: "card", "aria-labelledby": "daily-heading" },
         el("h2", { id: "daily-heading" }, "Session time by date"),
-        el("p", { class: "muted" }, "Green: within intention. Orange: exceeded intention. Values show actual / intended minutes."),
+        el("p", { class: "muted" }, "Green: within intention. Orange: exceeded intention. Values show elapsed time / goal."),
         el("ul", { class: "daily-chart" }, sessions.slice().sort((a,b) => a.date.localeCompare(b.date)).map(s =>
-          el("li", {}, el("a", { href: routes.details(s.id) }, shortDate(s.date) + ": " + s.actualMinutes + " / " + s.intendedMinutes + " min - " + describeDifference(overrun(s)),
-            el("span", { class: "daily-bar is-" + status(s), "aria-hidden": "true", style: "width:" + (s.actualMinutes / Math.max(...sessions.map(x => x.actualMinutes)) * 100) + "%" })))))),
+          el("li", {}, el("a", { href: routes.details(s.id) }, shortDate(s.date) + ": " + formatDuration(s.actualMinutes) + " / " + formatDuration(s.intendedMinutes) + " - " + describeDifference(overrun(s)),
+            el("span", { class: "daily-bar is-" + status(s), "aria-hidden": "true", style: "width:" + (s.actualMinutes / maxDuration * 100) + "%" })))))),
       el("section", { class: "card", "aria-labelledby": "pattern-heading" },
         el("h2", { id: "pattern-heading" }, "Intended vs. actual"),
         el("ul", { class: "stat-list" },
@@ -381,14 +386,14 @@
         { id: "tips", label: "Tips", count: result.recommendations.length, content: tips },
         { id: "charts", label: "Charts", content: charts }
       ], initialTab, syncAppLinks),
-      el("p", { class: "muted data-note" }, "Based on " + sessions.length + " sample " + app.name + " sessions (demo data)."),
+      el("p", { class: "muted data-note" }, "Based on " + countOf(sessions.length, app.name + " session") + " in demo history."),
       button("Next: Action Plan", routes.action(appId, compare)));
   }
 
   function renderAction(appId, pair) {
     const app = appsById.get(appId);
     const compare = pair && pair[0].id + "," + pair[1].id;
-    const sessions = data.sessions.filter(s => s.appId === appId);
+    const sessions = allSessions.filter(s => s.appId === appId);
     const worst = sessions.length ? sessions.reduce((max, s) => overrun(s) > overrun(max) ? s : max) : null;
     const goals = insights.analyze(sessions, app.name).recommendations;
     setView({ page: "insights", heading: "Action Plan", back: { href: routes.insights(compare, appId), label: "Insights" } });
@@ -396,7 +401,7 @@
       el("section", { class: "card", "aria-labelledby": "plan-heading" },
         el("h2", { id: "plan-heading" }, "Set a reminder for " + app.name + "?"),
         el("p", { class: "muted section-hint" }, worst && overrun(worst) > 0
-          ? "Your largest overrun was " + overrun(worst) + " minutes during a " + worst.reason + " session on " + shortDate(worst.date) +
+          ? "Your largest overrun was " + formatDuration(overrun(worst)) + " during a " + worst.reason + " session on " + shortDate(worst.date) +
             ". A reminder while you use the app can help you notice before a quick check runs long."
           : "A reminder while you use the app can help you keep sessions close to your intention."),
         el("ol", { class: "plan-steps" },
@@ -442,4 +447,7 @@
     if (session) renderDetails(session);
     else renderNotFound("No session matches that link. Choose a date in the Calendar to find a session.");
   } else renderInsights(appId, null);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+  });
 })();

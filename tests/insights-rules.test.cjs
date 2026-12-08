@@ -15,12 +15,24 @@ const ids = list => list.map(item => item.id);
 const session = (startedAt, intendedMinutes, actualMinutes, reason = 'Messages', date = '2026-10-01') =>
   ({ id: date + startedAt, appId: 'instagram', date, startedAt, reason, intendedMinutes, actualMinutes });
 
-test('Instagram demo data: improving trend and streak are celebrated, Entertainment flagged', () => {
+test('Instagram demo data: on-plan content creation is celebrated and Entertainment is flagged', () => {
   const r = insights.analyze(sessionsFor('instagram'), 'Instagram');
-  assert.deepEqual(ids(r.wins), ['improving', 'streak', 'steady-reason']);
+  assert.deepEqual(ids(r.wins), ['steady-reason']);
   assert.deepEqual(ids(r.alerts), ['reason']);
   assert.equal(r.alerts[0].reason, 'Entertainment');
   assert.equal(r.recommendations[0].id, 'plan-reason');
+});
+
+test('Recent on-plan sessions earn an improvement and streak message', () => {
+  const list = [
+    session('14:00', 10, 30, 'Entertainment', '2026-10-01'),
+    session('14:00', 10, 20, 'Entertainment', '2026-10-02'),
+    session('14:00', 10, 9, 'Messages', '2026-10-03'),
+    session('14:00', 10, 8, 'Messages', '2026-10-04')
+  ];
+  const wins = ids(insights.analyze(list, 'Instagram').wins);
+  assert.ok(wins.includes('improving'));
+  assert.ok(wins.includes('streak'));
 });
 
 test('TikTok demo data: late-night use and frequent overruns raise alerts', () => {

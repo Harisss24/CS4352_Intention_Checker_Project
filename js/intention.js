@@ -62,6 +62,9 @@
         ? 'You met your time goal exactly.'
         : 'You went past your time goal. A shorter check-in or a reminder may help next time.';
     document.querySelector('#save-session-failure').hidden = saved;
+    const historyLink = document.querySelector('#view-session-history');
+    historyLink.hidden = !saved;
+    if (saved) historyLink.href = window.IC_NAV.href('calendar', { date: record.date });
     if (view !== 'summary' || saved) show('summary');
   }
 
