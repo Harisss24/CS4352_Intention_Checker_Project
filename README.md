@@ -25,7 +25,7 @@ The interface is designed for a narrow phone screen, with a dark green theme, la
 
 ### Open the hosted version
 
-Open [Intention Checker on Netlify](https://intentioncheckergrp1.netlify.app/) and start at Home. The production site and this guide describe the current `main` baseline; see [DP6 status](#dp6-revisions-and-status) for work still under review.
+Open [Intention Checker on Netlify](https://intentioncheckergrp1.netlify.app/) and start at Home. The production site and this guide describe the current `main` baseline; see the DP6 revisions and status section for work still under review.
 
 ### Run locally
 
