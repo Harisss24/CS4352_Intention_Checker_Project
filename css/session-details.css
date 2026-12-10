@@ -47,6 +47,8 @@
 .session-page .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .session-page .compare-card { display: grid; align-content: start; gap: .35rem; min-width: 0; text-align: center; padding: var(--space-3); }
 .session-page .compare-card.is-highlight { border-color: var(--color-warning); }
+.session-page .compare-app { display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .85rem; font-weight: 650; }
+.session-page .compare-app .app-icon { width: 28px; height: 28px; border-radius: 8px; font-size: .75rem; }
 .session-page .compare-flag { justify-self: center; padding: .1rem .5rem; border-radius: .35rem; font-size: .7rem; font-weight: 700; color: var(--color-warning); background: rgb(255 189 122 / .12); }
 .session-page .compare-flag.is-placeholder { visibility: hidden; }
 .session-page .compare-diff { font-size: 1.6rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -76,3 +78,48 @@
 .session-page .daily-bar { display: block; height: 10px; border-radius: 5px; margin-top: .25rem; }
 .session-page .daily-bar.is-over { background: var(--color-warning); }
 .session-page .daily-bar.is-within { background: var(--color-accent); }
+
+/* Personalized insights (Issue #18). Each card has a written title, so the colored edge is only a reinforcement. */
+.session-page .app-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.session-page .app-switch-link { display: grid; justify-items: center; gap: .3rem; min-height: 44px; padding: .65rem .35rem; border: 1px solid var(--color-border); border-radius: .75rem; color: var(--color-text); text-align: center; text-decoration: none; }
+.session-page .app-switch-link[aria-current="page"] { border-color: var(--color-accent); background: var(--color-selected); }
+.session-page .app-switch-name { font-weight: 650; font-size: .9rem; }
+.session-page .app-switch-link small { font-size: .75rem; }
+
+.session-page .insight-list, .session-page .activity-list, .session-page .goal-list { display: grid; gap: .6rem; margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.session-page .insight-item { padding: .65rem .8rem; border-left: 4px solid var(--color-border); border-radius: .5rem; background: rgb(255 255 255 / .03); }
+.session-page .insight-item.is-win { border-left-color: var(--color-accent); }
+.session-page .insight-item.is-alert { border-left-color: var(--color-warning); }
+.session-page .insight-item p, .session-page .rec-list p, .session-page .activity p, .session-page .goal-list p { margin-top: .2rem; font-size: .9rem; }
+.session-page .empty-insight { margin-top: var(--space-3); }
+
+.session-page .rec-list { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; padding-left: 1.25rem; }
+.session-page .rec-list .button { margin-top: .5rem; }
+
+.session-page .activity { padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: .5rem; }
+.session-page .activity.is-suggested { border-color: var(--color-accent); background: var(--color-selected); }
+.session-page .suggested-tag { display: inline-block; margin-left: .5rem; padding: .05rem .45rem; border-radius: 999px; font-size: .7rem; font-weight: 700; color: var(--color-accent); border: 1px solid var(--color-accent); vertical-align: middle; }
+.session-page .goal-list li { padding-top: .6rem; border-top: 1px solid var(--color-border); }
+.session-page .goal-list li:first-child { padding-top: 0; border-top: 0; }
+
+/* Insight tabs: a segmented control that stays pinned while a long tab scrolls. */
+.session-page .insight-tabs-wrap { display: grid; gap: var(--space-3); }
+.session-page .insight-tabs { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding: .3rem; border: 1px solid var(--color-border); border-radius: .9rem; background: var(--color-bg); }
+.session-page .insight-tab { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 44px; padding: 0 .25rem; border: 1px solid transparent; border-radius: .65rem; background: none; color: var(--color-muted); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
+.session-page .insight-tab[aria-selected="true"] { border-color: var(--color-accent); background: var(--color-selected); color: var(--color-text); }
+.session-page .insight-tab:focus-visible { outline-offset: 1px; }
+.session-page .tab-count { min-width: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: var(--color-border); color: var(--color-text); font-size: .7rem; line-height: 1.25rem; }
+.session-page .insight-tab[aria-selected="true"] .tab-count { background: var(--color-accent); color: var(--color-bg); }
+.session-page .insight-panel { display: grid; gap: var(--space-3); }
+.session-page .insight-panel[hidden] { display: none; }
+.session-page .insight-panel:focus { outline: none; }
+
+.session-page .glance-actions { display: grid; gap: .5rem; margin-top: var(--space-3); }
+.session-page .glance-button { display: flex; justify-content: space-between; align-items: center; text-align: left; }
+.session-page .glance-button .chevron { font-size: 1.25rem; line-height: 1; }
+
+@media (max-width: 350px) { .session-page .insight-tab { flex-direction: column; gap: 0; font-size: .75rem; } }
+@media (hover: hover) {
+  .session-page .app-switch-link:hover { border-color: var(--color-accent); }
+  .session-page .insight-tab:hover { color: var(--color-text); }
+}
