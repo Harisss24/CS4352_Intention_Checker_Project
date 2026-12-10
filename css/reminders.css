@@ -1,6 +1,5 @@
 .reminders { display: grid; align-content: start; gap: 1.25rem; }
 .reminders [hidden] { display: none !important; }
-.reminders .settings-intro { font-size: .9rem; }
 .reminders .settings-hint { font-size: .8rem; margin-top: .4rem; line-height: 1.6; }
 .reminders .settings-apps { display: grid; gap: .6rem; margin-top: 1rem; }
 .reminders .settings-app { display: flex; gap: .8rem; align-items: center; min-height: 84px; text-decoration: none; }
@@ -16,11 +15,8 @@
 .reminders details { padding: 0; }
 .reminders summary { cursor: pointer; padding: 1rem; min-height: 52px; font-size: .9rem; font-weight: 550; }
 .reminders details p { color: var(--color-muted); font-size: .85rem; padding: 0 1rem 1rem; }
-.reminders .settings-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-accent); text-decoration: none; font-size: .85rem; margin-top: -.5rem; }
-.reminders .settings-app-heading { display: flex; align-items: center; gap: .75rem; margin: .5rem 0 1.25rem; }
-.reminders .settings-app-heading h2 { font-size: 1.15rem; }
-.reminders .settings-app-heading p { font-size: .75rem; margin-top: .2rem; }
 .reminders form { display: grid; gap: 1rem; }
+.reminders #draft-note:empty { display: none; }
 .reminders .settings-controls { margin: 0; min-width: 0; }
 .reminders fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .reminders fieldset.card { border: 1px solid var(--color-border); padding: .4rem 1rem 1rem; }

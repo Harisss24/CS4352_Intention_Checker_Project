@@ -51,9 +51,9 @@
     return list.some(s => overrun(s) > 0) ? "over" : "within";
   }
   const statusText = {
-    over: "exceeded intended time",
-    within: "within intended time",
-    none: "no usage",
+    over: "at least one session over goal",
+    within: "all sessions within goal",
+    none: "no sessions",
     future: "upcoming, no usage yet"
   };
 
@@ -91,25 +91,16 @@
   }
 
   function renderCompareShortcut() {
-    if (compareBase) {
-      compareShortcut.hidden = true;
-      return;
-    }
     const list = sessionsByDate.get(selected) || [];
-    compareShortcut.hidden = false;
+    compareShortcut.hidden = Boolean(compareBase) || !list.length;
+    if (compareShortcut.hidden) return;
     if (list.length === 1) {
       const s = list[0];
       compareShortcut.href = detailsHref({ pick: s.id });
-      compareShortcut.removeAttribute("aria-disabled");
       compareShortcut.textContent = "Compare the " + appOf(s).name + " session from " + shortDate(s.date);
-    } else if (list.length > 1) {
-      compareShortcut.href = "#session-list";
-      compareShortcut.removeAttribute("aria-disabled");
-      compareShortcut.textContent = "Choose one of " + list.length + " sessions from " + shortDate(selected) + " to compare";
     } else {
-      compareShortcut.removeAttribute("href");
-      compareShortcut.setAttribute("aria-disabled", "true");
-      compareShortcut.textContent = "Select a date with sessions to compare";
+      compareShortcut.href = "#day-heading";
+      compareShortcut.textContent = "Choose a session from " + shortDate(selected) + " to compare";
     }
   }
 
@@ -193,7 +184,7 @@
     if (!list.length) {
       daySummary.textContent = "No sessions recorded on this date.";
       sessionList.append(el("li", { class: "empty-state" },
-        compareBase ? "Choose a date with a marker to find a session to compare." : "Try a date with a green or orange marker."));
+        compareBase ? "Choose a date with a filled circle or diamond to find a session to compare." : "Try a date with a filled circle or diamond."));
       return;
     }
 
@@ -260,10 +251,6 @@
       view = { year: target.getFullYear(), month: target.getMonth() };
     }
     renderMonth(toIso(target.getFullYear(), target.getMonth(), target.getDate()));
-  });
-
-  compareShortcut.addEventListener("click", event => {
-    if (compareShortcut.getAttribute("aria-disabled") === "true") event.preventDefault();
   });
 
   document.getElementById("prev-month").addEventListener("click", () => shiftMonth(-1));

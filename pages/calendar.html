@@ -25,8 +25,8 @@
         <a class="button button-quiet" id="compare-cancel" href="session-details.html">Cancel comparison</a>
       </section>
 
-      <p class="muted calendar-intro">Pick a date to see its sessions, then choose Compare on a session to compare it with another date.</p>
-      <a class="button button-secondary compare-shortcut" id="compare-shortcut" href="#session-list">Compare sessions across dates</a>
+      <p class="muted calendar-intro">Select a date to see its sessions. To compare two dates, choose Compare on a session.</p>
+      <a class="button button-secondary compare-shortcut" id="compare-shortcut" href="#day-heading" hidden>Compare sessions across dates</a>
       <a class="button button-quiet" id="sample-history-link" href="?date=2026-10-15" hidden>View October demo history</a>
       <section class="card calendar-card" aria-labelledby="month-label">
         <div class="month-nav">
@@ -35,22 +35,26 @@
           <button type="button" class="month-button" id="next-month" aria-label="Next month"><span aria-hidden="true">›</span></button>
         </div>
         <p class="muted month-summary" id="month-summary"></p>
-        <ul class="legend" aria-label="Legend">
-          <li><span class="marker is-within" aria-hidden="true"></span>Within time</li>
-          <li><span class="marker is-over" aria-hidden="true"></span>Exceeded time</li>
-          <li><span class="marker is-none" aria-hidden="true"></span>No usage</li>
-          <li><span class="legend-selected" aria-hidden="true">8</span>Selected date</li>
-          <li><span class="legend-today" aria-hidden="true">8</span>Today</li>
-        </ul>
+        <div class="calendar-key" role="group" aria-label="Calendar key">
+          <ul class="legend" aria-label="Daily session results">
+            <li><span class="marker is-within" aria-hidden="true"></span>All sessions within goal</li>
+            <li><span class="marker is-over" aria-hidden="true"></span>At least one over goal</li>
+            <li><span class="marker is-none" aria-hidden="true"></span>No sessions</li>
+          </ul>
+          <ul class="legend date-legend" aria-label="Date highlights">
+            <li><span class="legend-selected" aria-hidden="true">8</span>Selected date</li>
+            <li><span class="legend-today" aria-hidden="true">8</span>Today</li>
+          </ul>
+        </div>
         <div class="weekdays" aria-hidden="true">
           <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
         </div>
         <div class="day-grid" id="day-grid" role="group" aria-labelledby="month-label"></div>
-        <p class="muted grid-hint">Select a date to see its sessions. Arrow keys move between dates.</p>
+        <p class="muted grid-hint">Keyboard: use arrow keys to move and Enter to select.</p>
       </section>
 
       <section class="card day-panel" id="day-panel" aria-live="polite" aria-labelledby="day-heading">
-        <h2 id="day-heading"></h2>
+        <h2 id="day-heading" tabindex="-1"></h2>
         <p class="muted" id="day-summary"></p>
         <ul class="session-list" id="session-list"></ul>
       </section>
