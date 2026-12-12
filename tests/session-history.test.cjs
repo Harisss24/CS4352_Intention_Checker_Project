@@ -61,3 +61,47 @@ test('older demo records still load and future records do not appear in history'
   assert.equal(data.sessionsOn('2026-10-16').length, 0);
   assert.equal(data.isFuture('2026-12-09'), true);
 });
+
+test('custom active intentions validate, persist, and update without resetting identity or start time', () => {
+  const { now, records, localStorage, data } = loadData();
+  const { session, saved } = records.start('instagram', '  Check   a club update  ', 47);
+  assert.equal(saved, true);
+  assert.equal(session.reason, 'Check a club update');
+  assert.equal(session.intendedMinutes, 47);
+  assert.equal(records.readActive().id, session.id);
+
+  const updated = records.updateActive(session.id, 'Finish project notes', 120);
+  assert.equal(updated.saved, true);
+  assert.equal(updated.session.id, session.id);
+  assert.equal(updated.session.createdAt, session.createdAt);
+  assert.equal(updated.session.reason, 'Finish project notes');
+  assert.equal(updated.session.intendedMinutes, 120);
+
+  const record = records.buildRecord(updated.session, now + 90_000);
+  records.complete(record);
+  const stored = data.sessionById(session.id);
+  assert.equal(stored.reason, 'Finish project notes');
+  assert.equal(stored.intendedMinutes, 120);
+  assert.equal(stored.actualMinutes, 1.5);
+  assert.equal(records.readActive(), null);
+  assert.ok(localStorage.getItem('ic.demoSessions'));
+});
+
+test('custom intention validation rejects invalid durations and reasons while retaining legacy preset sessions', () => {
+  const { records, localStorage } = loadData();
+  for (const minutes of [0, -1, 1.5, 241, 'not-a-number']) {
+    assert.equal(records.validMinutes(minutes), 0);
+    assert.equal(records.start('instagram', 'Messages', minutes).session, null);
+  }
+  assert.equal(records.validMinutes(1), 1);
+  assert.equal(records.validMinutes(240), 240);
+  assert.equal(records.normalizeReason('  A   valid reason '), 'A valid reason');
+  assert.equal(records.normalizeReason(''), '');
+  assert.equal(records.normalizeReason('x'.repeat(81)), '');
+
+  localStorage.setItem('ic.currentIntention', JSON.stringify({
+    id: 'legacy-active', appId: 'tiktok', reason: 'Messages', intendedMinutes: 10,
+    createdAt: new Date(2026, 11, 8, 14, 0).toISOString(), status: 'active'
+  }));
+  assert.equal(records.readActive().id, 'legacy-active');
+});
