@@ -7,6 +7,18 @@
   const reasons = ["Messages", "Friends", "Entertainment", "Create content"];
   const durations = [5, 10, 15, 30];
 
+  // Intentions may use one of the guided choices or a concise user-provided reason.
+  // Keep this contract here so an active session can be restored and updated safely.
+  function normalizeReason(value) {
+    const normalized = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+    return normalized.length >= 1 && normalized.length <= 80 ? normalized : "";
+  }
+
+  function validMinutes(value) {
+    const minutes = Number(value);
+    return Number.isInteger(minutes) && minutes >= 1 && minutes <= 240 ? minutes : 0;
+  }
+
   function elapsedSeconds(startedAt, now = Date.now()) {
     return Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000));
   }
@@ -25,8 +37,10 @@
     try {
       const session = JSON.parse(localStorage.getItem(ACTIVE_KEY));
       const startedAt = Date.parse(session?.createdAt);
+      const reason = normalizeReason(session?.reason);
+      const intendedMinutes = validMinutes(session?.intendedMinutes);
       if (session?.status !== "active" || !Object.hasOwn(apps, session.appId)
-        || !reasons.includes(session.reason) || !durations.includes(session.intendedMinutes)
+        || !reason || !intendedMinutes
         || !Number.isFinite(startedAt) || startedAt > Date.now()) return null;
 
       // Sessions saved by older versions did not have IDs.
@@ -34,13 +48,16 @@
         ? session.id
         : `session-${session.appId}-${startedAt}`;
       if (readHistory().some(record => record?.id === id)) return null;
-      return { ...session, id };
+      return { ...session, id, reason, intendedMinutes };
     } catch {
       return null;
     }
   }
 
   function start(appId, reason, intendedMinutes) {
+    reason = normalizeReason(reason);
+    intendedMinutes = validMinutes(intendedMinutes);
+    if (!Object.hasOwn(apps, appId) || !reason || !intendedMinutes) return { session: null, saved: false };
     const now = Date.now();
     const id = globalThis.crypto?.randomUUID?.() ?? `session-${now}-${Math.random().toString(36).slice(2)}`;
     const session = { id, appId, reason, intendedMinutes, createdAt: new Date(now).toISOString(), status: "active" };
@@ -49,6 +66,20 @@
       return { session, saved: true };
     } catch {
       return { session, saved: false };
+    }
+  }
+
+  function updateActive(id, reason, intendedMinutes) {
+    const active = readActive();
+    reason = normalizeReason(reason);
+    intendedMinutes = validMinutes(intendedMinutes);
+    if (!active || active.id !== id || !reason || !intendedMinutes) return { session: null, saved: false };
+    const session = { ...active, reason, intendedMinutes };
+    try {
+      localStorage.setItem(ACTIVE_KEY, JSON.stringify(session));
+      return { session, saved: true };
+    } catch {
+      return { session: active, saved: false };
     }
   }
 
@@ -97,6 +128,7 @@
 
   window.IC_SESSIONS = Object.freeze({
     apps, activeKey: ACTIVE_KEY, historyKey: HISTORY_KEY,
-    elapsedSeconds, readActive, readHistory, start, findCompleted, buildRecord, complete
+    reasons, durations, normalizeReason, validMinutes,
+    elapsedSeconds, readActive, readHistory, start, updateActive, findCompleted, buildRecord, complete
   });
 })();
