@@ -68,9 +68,24 @@
   }
 
   function renderRoute(focusHeading = false) {
-    const requestedApp = new URL(location.href).searchParams.get("app");
+    const params = new URL(location.href).searchParams;
+    const requestedApp = params.get("app");
     currentApp = Object.hasOwn(apps, requestedApp) ? requestedApp : null;
     const store = readStore();
+    const back = byId("settings-back");
+    const fromPlan = currentApp && params.get("from") === "action";
+    back.hidden = !currentApp;
+    back.href = "reminders.html";
+    byId("settings-back-label").textContent = fromPlan ? "Back to Action Plan" : "Back to Settings";
+    if (fromPlan) {
+      const action = new URL("session-details.html", location.href);
+      action.searchParams.set("view", "action");
+      action.searchParams.set("app", currentApp);
+      for (const key of ["compare", "tab"]) {
+        if (params.has(key)) action.searchParams.set(key, params.get(key));
+      }
+      back.href = action.href;
+    }
     updateOverview(store);
     byId("settings-overview").hidden = currentApp !== null;
     byId("app-settings").hidden = currentApp === null;
@@ -78,33 +93,33 @@
     byId("save-error").hidden = true;
     closePreview();
     if (!currentApp) {
+      byId("settings-title").textContent = "Settings";
       document.title = "Settings · Intention Checker";
       if (requestedApp) {
         byId("storage-warning").textContent = "That app is not supported. Choose Instagram, TikTok or YouTube below.";
         byId("storage-warning").hidden = false;
       }
-      if (focusHeading) byId("main").focus();
+      if (focusHeading) byId("settings-title").focus();
       return;
     }
     const app = apps[currentApp];
     const settings = drafts.get(currentApp) || getSettings(currentApp, store);
-    byId("app-heading").textContent = app.name + " Settings";
-    document.title = app.name + " Settings · Intention Checker";
-    byId("selected-app-icon").className = "settings-app-icon " + currentApp;
-    byId("selected-app-icon").textContent = app.badge;
+    byId("settings-title").textContent = app.name + " reminders";
+    document.title = app.name + " reminders · Intention Checker";
     controls.enabled.checked = settings.enabled;
     controls.frequency.value = String(settings.frequencyMinutes);
     controls.vibration.checked = settings.vibration;
     controls.sound.checked = ["sound", "sound-and-in-app"].includes(settings.notificationStyle);
     controls.inApp.checked = ["in-app", "sound-and-in-app"].includes(settings.notificationStyle);
-    byId("draft-note").textContent = drafts.has(currentApp) ? "Unsaved changes. Select Save Changes to keep them after refresh." : "Changes are saved only when you select Save Changes.";
+    byId("draft-note").textContent = drafts.has(currentApp) ? "Unsaved changes. Select Save changes to keep them after refresh." : "";
     updateControls();
-    if (focusHeading) byId("app-heading").focus();
+    if (focusHeading) byId("settings-title").focus();
   }
 
   document.querySelectorAll(".settings-app, .settings-back").forEach(link => {
     link.addEventListener("click", event => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (link.pathname !== location.pathname) return;
       event.preventDefault();
       history.pushState(null, "", link.href);
       renderRoute(true);
@@ -115,7 +130,7 @@
     drafts.set(currentApp, readForm());
     byId("save-status").textContent = "";
     byId("save-error").hidden = true;
-    byId("draft-note").textContent = "Unsaved changes. Select Save Changes to keep them after refresh.";
+    byId("draft-note").textContent = "Unsaved changes. Select Save changes to keep them after refresh.";
     closePreview();
     updateControls();
   });
@@ -145,7 +160,7 @@
       byId("storage-warning").hidden = true;
       byId("save-error").hidden = true;
       byId("save-status").textContent = apps[currentApp].name + " reminder settings saved.";
-      byId("draft-note").textContent = "Saved in this browser. You can change these preferences any time.";
+      byId("draft-note").textContent = "";
       updateOverview({ ...store, [currentApp]: settings });
     } catch {
       byId("save-status").textContent = "";

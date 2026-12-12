@@ -68,7 +68,11 @@
     compare: (a, b) => selfHref({ compare: a.id + "," + b.id }),
     insights: (compare, appId, tab) => selfHref(Object.assign(
       { view: "insights" }, compare ? { compare } : appId ? { app: appId } : {}, tab && tab !== "overview" ? { tab } : {})),
-    action: (appId, compare) => selfHref(compare ? { view: "action", app: appId, compare } : { view: "action", app: appId })
+    action: (appId, compare, tab) => selfHref({
+      view: "action", app: appId,
+      ...(compare && { compare }),
+      ...(tab !== "overview" && { tab })
+    })
   };
 
   // ---------- DOM helpers ----------
@@ -97,7 +101,7 @@
     backLink.hidden = !back;
     if (back) {
       backLink.href = back.href;
-      document.getElementById("back-label").textContent = " to " + back.label;
+      document.getElementById("back-label").textContent = "Back to " + back.label;
     }
     document.body.dataset.page = page;
     nav.render(page);
@@ -149,8 +153,7 @@
       el("section", { class: "card", "aria-labelledby": "compare-heading" },
         el("h2", { id: "compare-heading" }, "Compare with another day"),
         el("p", { class: "muted section-hint" }, "See whether this session ran over more than one from a different date."),
-        button("Compare Sessions", routes.pick(s.id))),
-      button("Back to Calendar", nav.href("calendar", { date: s.date }), "quiet"));
+        button("Compare Sessions", routes.pick(s.id))));
   }
 
   function renderPicker(base) {
@@ -374,9 +377,13 @@
 
     const switcher = appSwitcher(appId);
     // Keep the open tab when switching apps.
-    const syncAppLinks = tab => switcher.querySelectorAll("[data-app]").forEach(link => {
-      link.href = routes.insights(null, link.dataset.app, tab);
-    });
+    const planLink = button("View Action Plan", routes.action(appId, compare, initialTab));
+    function syncInsightLinks(tab) {
+      switcher.querySelectorAll("[data-app]").forEach(link => {
+        link.href = routes.insights(link.dataset.app === appId ? compare : null, link.dataset.app, tab);
+      });
+      planLink.href = routes.action(appId, compare, tab);
+    }
 
     mount(
       switcher,
@@ -385,9 +392,9 @@
         { id: "patterns", label: "Patterns", count: result.alerts.length, content: patterns },
         { id: "tips", label: "Tips", count: result.recommendations.length, content: tips },
         { id: "charts", label: "Charts", content: charts }
-      ], initialTab, syncAppLinks),
+      ], initialTab, syncInsightLinks),
       el("p", { class: "muted data-note" }, "Based on " + countOf(sessions.length, app.name + " session") + " in demo history."),
-      button("Next: Action Plan", routes.action(appId, compare)));
+      planLink);
   }
 
   function renderAction(appId, pair) {
@@ -396,10 +403,14 @@
     const sessions = allSessions.filter(s => s.appId === appId);
     const worst = sessions.length ? sessions.reduce((max, s) => overrun(s) > overrun(max) ? s : max) : null;
     const goals = insights.analyze(sessions, app.name).recommendations;
-    setView({ page: "insights", heading: "Action Plan", back: { href: routes.insights(compare, appId), label: "Insights" } });
+    const tab = INSIGHT_TABS.includes(params.get("tab")) ? params.get("tab") : "overview";
+    const settings = { app: app.id, from: "action" };
+    if (compare) settings.compare = compare;
+    if (tab !== "overview") settings.tab = tab;
+    setView({ page: "insights", heading: "Action Plan", back: { href: routes.insights(compare, appId, tab), label: "Insights" } });
     mount(
       el("section", { class: "card", "aria-labelledby": "plan-heading" },
-        el("h2", { id: "plan-heading" }, "Set a reminder for " + app.name + "?"),
+        el("h2", { id: "plan-heading" }, "Set up " + app.name + " reminders"),
         el("p", { class: "muted section-hint" }, worst && overrun(worst) > 0
           ? "Your largest overrun was " + formatDuration(overrun(worst)) + " during a " + worst.reason + " session on " + shortDate(worst.date) +
             ". A reminder while you use the app can help you notice before a quick check runs long."
@@ -408,13 +419,12 @@
           el("li", {}, "Turn on reminders for " + app.name + "."),
           el("li", {}, "Choose how often you want to be reminded."),
           el("li", {}, "Pick how you're notified (sound, vibration or in-app).")),
-        button("Go to Settings", nav.href("settings", { app: app.id }))),
+        button("Open " + app.name + " reminder settings", nav.href("settings", settings))),
       goals.length && el("section", { class: "card", "aria-labelledby": "goals-heading" },
         el("h2", { id: "goals-heading" }, "Habit goals to try this week"),
         el("p", { class: "muted section-hint" }, "Picked from your " + app.name + " insights. Start with one."),
         el("ul", { class: "goal-list" }, goals.map(goal =>
-          el("li", {}, el("strong", {}, goal.title), el("p", {}, goal.detail))))),
-      button("Back to Home", nav.href("home"), "quiet"));
+          el("li", {}, el("strong", {}, goal.title), el("p", {}, goal.detail))))));
   }
 
   function renderNotFound(message) {
@@ -422,9 +432,7 @@
     mount(
       el("section", { class: "card", role: "alert" },
         el("h2", {}, "We couldn't open that session"),
-        el("p", { class: "muted section-hint" }, message)),
-      button("Go to Calendar", nav.href("calendar")),
-      button("Back to Home", nav.href("home"), "quiet"));
+        el("p", { class: "muted section-hint" }, message)));
   }
 
   // ---------- Router ----------
