@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../js/reminders.js'), 'utf8');
 
-function page({ raw = null, app = 'instagram', denyRead = false, denyWrite = false } = {}) {
+function page({ raw = null, app = 'instagram', denyRead = false, denyWrite = false, query = '' } = {}) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -22,7 +22,7 @@ function page({ raw = null, app = 'instagram', denyRead = false, denyWrite = fal
     setItem(key, value) { if (denyWrite) throw new Error('QuotaExceededError'); assert.equal(key, 'ic.reminderSettings'); raw = value; }
   };
   const context = {
-    URL, location: { href: 'https://example.test/pages/reminders.html?app=' + encodeURIComponent(app) },
+    URL, location: { href: 'https://example.test/pages/reminders.html?app=' + encodeURIComponent(app) + query },
     document: { getElementById: element, querySelectorAll: () => [] },
     localStorage: storage, window: { addEventListener() {} }
   };
@@ -101,4 +101,15 @@ test('unsupported or prototype property app IDs show the safe overview', () => {
     assert.equal(p.element('app-settings').hidden, true);
     assert.match(p.element('storage-warning').textContent, /not supported/);
   }
+});
+
+test('reminder settings return to the action plan with its comparison and Insights tab', () => {
+  const p = page({ query: '&from=action&compare=first%2Csecond&tab=charts' });
+  const destination = new URL(p.element('settings-back').href);
+  assert.equal(destination.pathname, '/pages/session-details.html');
+  assert.deepEqual(Object.fromEntries(destination.searchParams), {
+    view: 'action', app: 'instagram', compare: 'first,second', tab: 'charts'
+  });
+  assert.equal(p.element('settings-back-label').textContent, 'Back to Action Plan');
+  assert.equal(page().element('settings-back').href, 'reminders.html');
 });
