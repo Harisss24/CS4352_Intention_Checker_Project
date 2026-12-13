@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../css/reminders.css">
   <script src="../js/navigation.js" defer></script>
+  <script src="../js/reminder-settings.js" defer></script>
   <script src="../js/reminders.js" defer></script>
 </head>
 <body data-page="settings">
@@ -34,11 +35,19 @@
         </div>
       </section>
       <section id="app-settings" aria-labelledby="settings-title" hidden>
-        <form id="reminder-form">
+        <form id="reminder-form" novalidate>
           <section class="card settings-controls" aria-labelledby="reminder-heading">
             <h2 id="reminder-heading">Timing</h2>
             <label class="settings-toggle" for="reminders-enabled"><span>Enable reminders<small>Check in during a demo session.</small></span><input id="reminders-enabled" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
-            <fieldset id="frequency-controls"><legend class="settings-sr-only">Reminder timing</legend><label class="settings-frequency" for="reminder-frequency"><span>Repeat every</span><select id="reminder-frequency"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></label></fieldset>
+            <fieldset id="frequency-controls">
+              <legend class="settings-sr-only">Reminder timing</legend>
+              <label class="settings-frequency" for="reminder-frequency"><span>Repeat every</span><select id="reminder-frequency"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="custom">Custom</option></select></label>
+              <div id="custom-frequency" class="settings-custom" hidden>
+                <label for="custom-reminder-minutes">Custom interval (minutes)</label>
+                <input id="custom-reminder-minutes" type="number" min="1" max="240" step="1" inputmode="numeric" aria-describedby="custom-frequency-hint save-error">
+                <small id="custom-frequency-hint" class="muted">Enter a whole number from 1 to 240.</small>
+              </div>
+            </fieldset>
             <p id="disabled-note" class="muted settings-hint" hidden>Reminders are off. Your frequency and notification choices will be kept.</p>
           </section>
           <fieldset id="notification-controls" class="card settings-controls"><legend>Reminder cues</legend>
@@ -46,9 +55,9 @@
             <label class="settings-toggle" for="reminder-vibration"><span>Vibration<small>Simulated gentle buzz.</small></span><input id="reminder-vibration" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
             <label class="settings-toggle" for="reminder-in-app"><span>In-app message<small>A visible reminder in the demo.</small></span><input id="reminder-in-app" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
           </fieldset>
-          <p id="silent-note" class="notice" hidden>All notification styles are off. No visible, sound or vibration reminder will be shown.</p>
+          <p id="silent-note" class="notice" hidden>All reminder cues are off. Turn on at least one cue to get a reminder during a demo session.</p>
           <div class="settings-preview-area"><button class="button button-secondary" id="preview-button" type="button" aria-expanded="false" aria-controls="reminder-preview">Preview reminder</button>
-            <section id="reminder-preview" class="settings-preview" aria-labelledby="preview-heading" hidden><div class="settings-preview-top"><span class="settings-demo">Preview only</span><button type="button" id="dismiss-preview" class="settings-dismiss" aria-label="Dismiss reminder preview">×</button></div><h3 id="preview-heading" tabindex="-1">Time check!</h3><p id="preview-message"></p><p id="preview-style" class="muted"></p><p class="muted">An in-page sample. No sound, vibration or device notification is triggered.</p></section>
+            <section id="reminder-preview" class="settings-preview" aria-labelledby="preview-heading" hidden><div class="settings-preview-top"><span class="settings-demo">Preview only</span><button type="button" id="dismiss-preview" class="settings-dismiss" aria-label="Dismiss reminder preview">×</button></div><h3 id="preview-heading" tabindex="-1">Time check</h3><p id="preview-message"></p><p id="preview-style" class="muted" hidden></p><p class="muted">This sample stays on this page. Sound and vibration are shown as text. Your device receives no notification.</p></section>
           </div>
           <p id="draft-note" class="muted settings-hint"></p>
           <button class="button settings-save" type="submit">Save changes</button>
