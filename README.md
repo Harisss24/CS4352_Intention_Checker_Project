@@ -1,125 +1,273 @@
+
 # Intention Checker
 
-**CS 4352 Human-Computer Interaction · Group 1 · DP6 submission guide**
+**CS 4352 – Human-Computer Interaction | Group 1 | DP6 Final Submission**
 
-Intention Checker is a mobile-first prototype for teenagers and students who want to use social media more intentionally. It encourages a pause to choose a purpose and time goal, followed by a reminder and reflection. It supports legitimate uses such as messaging and creating content rather than blocking them.
+## 1. Project Overview
 
-- **Production prototype:** https://intentioncheckergrp1.netlify.app/
-- **Source repository:** https://github.com/Harisss24/CS4352_Intention_Checker_Project
-- **Demonstration:** https://youtube.com/shorts/3NVKevXhX3k?feature=share
+Intention Checker is a mobile-first interactive prototype designed to help teenagers and students develop healthier and more intentional social media habits.
 
-> **Prototype, not phone monitoring:** App launches, usage, reminders and notification styles are simulated. The site does not open or control installed apps or read actual device usage.
+The application encourages users to establish a purpose and time goal before beginning a social media session. Through customizable reminders, usage tracking, session comparisons, and personalized recommendations, users can become more aware of their digital habits and reduce unnecessary social media usage without completely restricting access.
 
-## What the application does
+### Project Links
 
-Home offers Instagram, TikTok and YouTube demo sessions, app-specific reminder shortcuts, and links to Calendar and Insights. The intention screen asks for a reason and a time goal before showing a simulated session, an immediate reminder and a summary. Settings stores reminder preferences separately for each app. Calendar, session details and comparison use fixed example sessions; Insights and Action Plan offer a path from reflection to reminder settings.
+- **Live Prototype:** https://intentioncheckergrp1.netlify.app/
+- **GitHub Repository:** https://github.com/Harisss24/CS4352_Intention_Checker_Project
+- **Video Demonstration:** https://youtube.com/shorts/3NVKevXhX3k?feature=share
 
-The interface is designed for a narrow phone screen, with a dark green theme, labeled controls and Home, Calendar, Insights and Settings navigation. Keyboard users can navigate controls and use arrow keys in the calendar.
+## 2. System Requirements
 
-## Requirements and setup
+The application is browser-based and does not require additional software when accessed through the deployed website.
 
-- Use a current JavaScript-enabled browser such as Chrome, Edge, Firefox or Safari on a phone, tablet or desktop. The interface is mobile-first. Minimum browser and operating-system versions have not been established by the team.
-- Allow browser localStorage to retain reminder settings and restore an active demo session after a refresh. Clearing site data removes saved choices; private browsing may discard them. Internet access is needed for the hosted site.
-- **Test credentials:** none. There is no login, account, backend or database.
-- The application uses HTML, CSS and vanilla JavaScript; it requires no framework, package installation or build step to run.
+| Requirement | Description |
+|---|---|
+| Browser | Current version of Chrome, Safari, Firefox, or Edge |
+| Device | Smartphone, tablet, laptop, or desktop |
+| JavaScript | Must be enabled |
+| Browser Storage | LocalStorage must be available for persistence |
+| Internet | Required to access the hosted prototype |
+| Account | No account or login required |
 
-### Open the hosted version
+The interface is optimized for mobile devices but can also be accessed through desktop browsers.
 
-Open [Intention Checker on Netlify](https://intentioncheckergrp1.netlify.app/) and start at Home. The production site and this guide describe the current `main` baseline; see the DP6 revisions and status section for work still under review.
+## 3. Installation and Setup
 
-### Run locally
+### Option A: Access the Live Prototype (Recommended)
 
-1. Clone the repository with `git clone https://github.com/Harisss24/CS4352_Intention_Checker_Project.git`, or download and unzip it from the repository's **Code** menu.
-2. In a terminal, change into the project folder and run `python3 -m http.server 8000`. Python 3 is needed only for this server option; an equivalent static server such as VS Code Live Server also works.
-3. Open http://localhost:8000/ in a browser. To stop the server, press Ctrl+C in the terminal.
+1. Open a supported web browser.
+2. Visit https://intentioncheckergrp1.netlify.app/
+3. Begin interacting with the application from the Home screen.
 
-No Netlify configuration is needed to run locally. For deployment, the existing README guidance uses an empty build command and the repository root as the publish directory; actual project settings are managed in Netlify.
+No installation, registration, or test credentials are required.
 
-## Operating instructions: three main tasks
+### Option B: Run Locally
 
-Start each task at Home. These steps describe the current `main` implementation and its reproducible demo data.
+Clone the GitHub repository:
 
-### 1. Set an intention and reflect
+```bash
+git clone https://github.com/Harisss24/CS4352_Intention_Checker_Project.git
+```
 
-1. Select **Instagram** under **Start a demo session**.
-2. Select **Messages**, then **10 min**, and choose **Start session**. Both a reason and a duration are required.
-3. The simulated active screen shows the intention, an elapsed sample timer and an immediate friendly reminder. Select **Keep going** or **Close app & reflect**.
-4. Review the app, reason, intended time and demo actual time in the summary; select **Done** to return Home.
+Navigate to the project directory:
 
-The summary's demo actual time is the selected goal plus two minutes, not the sample timer or real phone usage. Refreshing the active page can restore the session when browser storage is available.
+```bash
+cd CS4352_Intention_Checker_Project
+```
 
-### 2. Configure reminder preferences
+Start a local web server:
 
-1. Select **Settings** in the bottom navigation, then select **Instagram**. Alternatively, use its reminder-settings link on Home.
-2. Turn **Enable reminders** on, select **5 minutes** for Reminder Frequency, and turn **Vibration** on. Sound and Show In-App are separate options.
-3. Select **Preview Reminder** to see an in-page example, then **Save Changes**. Wait for the saved confirmation.
-4. Refresh and reopen Instagram settings to check the saved values. Settings for the other apps are independent.
-| Screen | File | What it does |
-|---|---|---|
-| **Home / Dashboard** | `index.html` | Usage for the most recent saved session date (October 15 demo data by default), app shortcuts for Instagram, TikTok and YouTube, and a Resume button during an active session. The Calendar shortcut opens the same date. |
-| **Intention Checker** | `pages/intention.html` | Pick a **reason** (Messages, Friends, Entertainment, Create content) and an **intended duration** (5/10/15/30 min), then **Start Session**. You'll see a simulated active session with a reminder (**Keep going** / **Close App**). Closing shows a **session summary** (reason, intended time, demo actual time). |
-| **Reminder Settings** | `pages/reminders.html` | Choose an app, toggle reminders, set the frequency (5/10/15/30 min), and pick notification preferences such as vibration. You can **preview** a reminder and **save**. Each app keeps its own settings. |
-| **Calendar** | `pages/calendar.html` | Monthly calendar of past sessions. Use **‹ / ›** to change months, or **View October demo history** to return to the sample dates. Select a date to list its sessions, then choose **View details** or **Compare**. Arrow keys move between dates. |
-| **Session Details & Insights** | `pages/session-details.html` | Inspect a session's reason, intended vs. actual time, and **compare** it with another day. **Insights** lets you switch between apps and is split into tabs: **Overview** (what's going well, plus shortcuts), **Patterns** (e.g. late-night use, often going over, reasons that run long), **Tips** (personalized recommendations and **Try instead** activities: walking, reading, exercising, studying, screen-free breaks), and **Charts**. **Next → Action Plan** suggests a reminder and habit goals for the week; **Go to Settings** opens that app's reminders. |
+```bash
+python3 -m http.server 8000
+```
 
-The preview does not trigger device sound, vibration or notifications. On current `main`, the active-screen reminder appears immediately for demonstration and does not follow the saved frequency.
+Open the following address in your browser:
 
-### 3. Review and compare sessions
+```text
+http://localhost:8000
+```
 
-1. Select **Calendar** or **View Calendar**. Navigate to **October 2026** with the month arrows if necessary.
-2. Select **October 14**, then the Instagram session and **View details**. Review its reason and intended and actual minutes.
-3. Return to Calendar, select **October 15**, and open the Instagram session. Select **Compare Sessions**, then choose the October 14 session.
-4. Compare the differences: October 14 is 15 intended and 24 actual minutes, or **9 minutes over**; October 15 is 10 intended and 28 actual, or **18 minutes over**. October 15 exceeded its intention more.
-5. Select **View Insights**, then **Next** for the Action Plan, and **Go to Settings** to continue to reminder settings.
+Alternatively, the project can be launched using the Live Server extension in Visual Studio Code.
 
-The October 14/15 scenario is the primary task-card fixture; October 12 is also present for the earlier reviewer walkthrough. Calendar includes fixed late-October and November examples as well as earlier samples.
+The application uses HTML, CSS, and vanilla JavaScript. No package installation, database configuration, or build process is required.
 
-## DP6 revisions and status
+## 4. Operating Instructions
 
-Status checked against the repository on December 7, 2026. **Merged** means present on `main`; a pending branch or pull request is not a production feature until merged and deployed.
+### Home Dashboard
 
-| Area | Current status |
-| --- | --- |
-| Existing UI improvements | Merged before DP6: labeled reminder and calendar entry points, clearer comparison flow, larger controls and an Insights chart with a text legend. See [usability notes](docs/USABILITY_ISSUES_ADDRESSED.txt). |
-| Intention customization | [PR #29](https://github.com/Harisss24/CS4352_Intention_Checker_Project/pull/29) is open: custom minutes and reasons, editing an active intention, and saved demo history are pending review and integration. They are **not** described as production behavior above. |
-| Usage-data consistency | [PR #28](https://github.com/Harisss24/CS4352_Intention_Checker_Project/pull/28) proposes a shared source, comparison changes and completed-session history. Its changes overlap the intention work and require integration review. |
-| Timer and summary accuracy | A separate timer-accuracy branch exists; its integration is pending. The current production summary remains simulated as described above. |
-| Personalized recommendations, reminder improvements and UI refinements | Issues [#18](https://github.com/Harisss24/CS4352_Intention_Checker_Project/issues/18), [#21](https://github.com/Harisss24/CS4352_Intention_Checker_Project/issues/21) and [#22](https://github.com/Harisss24/CS4352_Intention_Checker_Project/issues/22) are open. Their proposed DP6 changes should not be assumed deployed. |
-- **Session history** combines sample data ending October 15, 2026 with sessions completed in the demo. Completed sessions are saved in `ic.demoSessions` on their actual local start date. Home, Calendar, Session Details and Insights use the same records through `js/data.js`.
-- **Your choices** (reminder settings, the current intention) are saved in your browser's **localStorage**. They stay on your device only. There are no accounts, server, or database.
-- **Reset the demo:** clear the site data in your browser (DevTools → Application → Local Storage → delete the `ic.*` keys), or open the app in a private/incognito window.
+The Home screen serves as the primary navigation interface.
 
-**Before final submission:** after the remaining DP6 PRs are merged and production is redeployed, recheck the three walkthroughs and update the feature status, timer and reminder behavior, history/storage descriptions, limitations and browser verification. Regenerate `README.pdf` from the updated README. Confirm the production URL and final comparison fixtures with the team.
+Users can:
 
-## Data and known limitations
+- Start a simulated social media session.
+- View usage statistics.
+- Resume an active session.
+- Access application-specific reminder settings.
+- Navigate to Calendar, Insights, and Settings.
 
-- **Simulated only:** no real phone usage tracking, app interception, or OS notifications. The summary measures the time between starting and ending a demo session, including time spent away from the demo screen.
-- **Future dates:** usage is shown only for today or earlier according to the device's local date.
-- **Saved settings are per browser:** they don't sync across devices or browsers and are lost if site data is cleared. Some browsers (notably Safari) may not keep localStorage for files opened via `file://`; use a local server if that happens.
-- **Fixed demo apps:** only Instagram, TikTok, and YouTube.
-- **Rule-based insights:** patterns and recommendations come from fixed rules in `js/insights-rules.js` applied to sample history and completed demo sessions.
+The prototype supports Instagram, TikTok, and YouTube.
 
-## Project files and testing
+### Task 1: Set and Manage a Social Media Intention
 
-## For developers
+1. Open the Home screen.
+2. Select Instagram, TikTok, or YouTube.
+3. Choose a reason for using the application:
+   - Messages
+   - Friends
+   - Entertainment
+   - Create content
+   - Other
+4. If Other is selected, enter a custom reason of up to 80 characters.
+5. Select a preset duration or enter a custom duration between 1 and 240 minutes.
+6. Select **Start demo session**.
+7. Review the active session timer and current intention.
+8. If necessary, select **Edit intention** to modify the reason or intended duration without ending the session.
+9. Continue the session or end it to reflect on usage.
+10. Review the session summary.
+11. Return Home or view the completed session in Calendar.
 
-- **Stack:** HTML5, CSS3, vanilla JavaScript. No framework, no build step, no dependencies.
-- **Structure:** `index.html` (Home), `pages/` (other screens), `css/` (`global.css` shared + one stylesheet per page), `js/` (`navigation.js` shared + one script per page + data files), `docs/` (design and task docs, screenshots), `tests/`.
-- **Automated tests (optional, requires [Node.js](https://nodejs.org) 18+):**
-  ```bash
-  node --test tests/*.test.cjs
-  ```
-- **Manual acceptance tests:** see [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
-- **Further docs:** [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UI_REFERENCE.md](docs/UI_REFERENCE.md), [AGENTS.md](AGENTS.md).
-- **Workflow:** create a feature branch, keep page CSS/JS scoped, coordinate changes to shared files (`css/global.css`, `js/navigation.js`), and open a pull request into `main`.
-- **Original prototype (design reference):** <https://tranquil-jelly-3f1bf4.netlify.app/>
+The session summary displays the selected application, reason, intended duration, elapsed duration, and the difference between intended and actual demo usage.
 
-## Team
+Completed sessions are saved locally and can be reviewed later.
 
-| Area | Owner |
-| --- | --- |
-| Intention Checker | [musa-mudesir](https://github.com/musa-mudesir) |
-| Reminder Settings | [Abubeoma000](https://github.com/Abubeoma000) |
-| Usage History Calendar | [anjaliayy](https://github.com/anjaliayy) |
-| Session Details, Comparison and Insights | [mmulic](https://github.com/mmulic) |
-| Dashboard and Navigation | [Harisss24](https://github.com/Harisss24) |
+### Task 2: Customize Application-Specific Reminders
+
+1. Navigate to **Settings**.
+2. Select Instagram, TikTok, or YouTube.
+3. Enable reminders.
+4. Select a preset reminder frequency or enter a custom interval between 1 and 240 minutes.
+5. Customize reminder cues:
+   - Sound
+   - Vibration
+   - In-app message
+6. Select **Preview reminder** to review the selected reminder configuration.
+7. Select **Save changes**.
+8. Review the confirmation message.
+
+Reminder preferences are saved independently for each supported application.
+
+During active demo sessions, reminders are displayed according to the configured interval and enabled cues.
+
+Sound and vibration are simulated through the interface rather than delivered as native device notifications.
+
+### Task 3: Review, Compare, and Reflect on Usage History
+
+1. Navigate to **Calendar**.
+2. Select a date containing usage records.
+3. Review the sessions associated with the selected date.
+4. Select **View details** to inspect an individual session.
+5. Review the session's application, intention, intended duration, and actual duration.
+6. Select the comparison option to compare the session with another available session.
+7. Navigate to **Insights** to review usage patterns and personalized recommendations.
+8. Review suggested actions for developing healthier digital habits.
+
+The Calendar includes predefined demonstration data and sessions completed by the user.
+
+For demonstration purposes, users can navigate to October 2026 to explore existing sample usage records.
+
+## 5. Additional Features
+
+### Personalized Insights
+
+The Insights interface helps users understand their social media habits through rule-based analysis of available session history.
+
+Features include:
+
+- Application-specific usage summaries.
+- Identification of frequently exceeded time goals.
+- Identification of late-night usage patterns.
+- Recognition of recurring usage habits.
+- Personalized recommendations.
+- Suggested alternative activities.
+- Visual charts and usage breakdowns.
+- Action plans for developing healthier habits.
+
+Suggested alternative activities include walking, reading, exercising, studying, and taking screen-free breaks.
+
+### Session Tracking and Persistence
+
+The application tracks elapsed time during simulated sessions.
+
+Users can leave the active session screen and return without losing their current intention when browser storage is available.
+
+Completed sessions are stored locally and shared across the Dashboard, Calendar, Session Details, and Insights interfaces.
+
+## 6. DP6 Design and Implementation Revisions
+
+The final prototype incorporates improvements based on the DP5 heuristic evaluation and internal team feedback.
+
+| Revision Area | Improvements |
+|---|---|
+| Personalized Insights | Added usage-pattern analysis, actionable recommendations, alternative activities, and habit-building suggestions. |
+| Session Timer | Improved elapsed-time tracking, session summary accuracy, and active-session restoration. |
+| Calendar and Usage History | Improved consistency of usage records across application screens and session comparisons. |
+| Reminder Functionality | Added custom reminder intervals, application-specific preferences, scheduled demo reminders, validation, and clearer preview feedback. |
+| UI and Navigation | Improved labeling, visual consistency, navigation, accessibility, and mobile usability. |
+| Intention Customization | Added custom durations, custom reasons, active-intention editing, validation, and confirmation feedback. |
+
+These revisions improve user control, consistency, error prevention, visibility of system status, and overall usability.
+
+## 7. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| HTML5 | Application structure and semantic interface elements |
+| CSS3 | Styling, responsive layouts, and visual consistency |
+| JavaScript | Application logic, timers, navigation, validation, and interactive functionality |
+| LocalStorage | Persistence of reminder settings, active sessions, and completed session history |
+| Netlify | Hosting and deployment |
+| GitHub | Version control and team collaboration |
+
+The application does not require an external backend, database, or paid API.
+
+## 8. Project Structure
+
+```text
+CS4352_Intention_Checker_Project/
+├── index.html
+├── pages/
+├── css/
+├── js/
+├── docs/
+├── tests/
+└── README.md
+```
+
+- `index.html`: Main dashboard and application entry point.
+- `pages/`: Individual application screens.
+- `css/`: Shared and page-specific stylesheets.
+- `js/`: Application logic, session management, reminders, usage data, and insights.
+- `docs/`: Project documentation, design references, and testing information.
+- `tests/`: Automated tests for supported application functionality.
+
+### Automated Testing
+
+Developers with Node.js installed can run the automated tests using:
+
+```bash
+node --test tests/*.test.cjs
+```
+
+Additional manual testing instructions are available in `docs/TEST_PLAN.md`.
+
+## 9. Known Limitations
+
+- The application is a functional browser-based prototype and does not directly integrate with installed social media applications.
+- Social media launches and usage sessions are simulated.
+- Session durations represent elapsed time within the demo rather than actual device-level social media usage.
+- Native operating-system notifications, sound, and vibration are simulated.
+- Usage history includes predefined demonstration records alongside completed demo sessions.
+- Only Instagram, TikTok, and YouTube are currently supported.
+- User data is stored locally in the browser and does not synchronize across devices.
+- Clearing browser storage removes saved preferences and completed sessions.
+- Personalized insights are generated using rule-based analysis rather than machine learning.
+- Minimum supported browser and operating-system versions have not been formally established.
+
+## 10. Test Credentials
+
+No test credentials are required.
+
+The application does not require authentication, account creation, or personal information.
+
+All prototype functionality is accessible directly through the deployed website.
+
+## 11. Team Members
+
+| Team Member | Primary Contribution |
+|---|---|
+| Haris Ahmed | Dashboard and Navigation |
+| Musa Mudesir | Intention Checker and Intention Customization |
+| Omar Abubeker | Application-Specific Reminder Settings |
+| Anjali Ayyapan | Interactive Usage History Calendar |
+| Muhamed Mulic | Session Details, Comparisons, and Insights |
+
+All team members contributed to the development and refinement of the final interactive prototype.
+
+---
+
+**The University of Texas at Dallas**
+
+CS 4352 – Human-Computer Interaction
+
+Group 1 – Intention Checker
+
+Fall 2026 | DP6 Final Submission
