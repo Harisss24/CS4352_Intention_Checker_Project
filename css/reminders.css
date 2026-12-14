@@ -34,7 +34,9 @@
 .reminders input:focus-visible + .switch-track { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .reminders .settings-frequency { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--color-border); padding-top: .8rem; font-size: .85rem; }
 .reminders .settings-frequency > span { flex: 1; }
-.reminders select { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-border); border-radius: .6rem; min-height: 44px; padding: .5rem; font-size: .85rem; max-width: 100%; }
+.reminders select, .reminders .settings-custom input { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-border); border-radius: .6rem; min-height: 44px; padding: .5rem; font-size: .85rem; max-width: 100%; }
+.reminders .settings-custom { display: grid; gap: .35rem; margin-top: .8rem; font-size: .85rem; }
+.reminders .settings-custom input { width: 8rem; }
 .reminders fieldset:disabled .settings-toggle, .reminders fieldset:disabled .settings-frequency { opacity: .55; cursor: default; }
 .reminders .settings-preview-area > button, .reminders .settings-save { width: 100%; }
 .reminders button:disabled { opacity: .55; cursor: default; }

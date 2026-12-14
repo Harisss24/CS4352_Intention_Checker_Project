@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const sharedSource = fs.readFileSync(path.join(__dirname, '../js/reminder-settings.js'), 'utf8');
 const source = fs.readFileSync(path.join(__dirname, '../js/reminders.js'), 'utf8');
 
 function page({ raw = null, app = 'instagram', denyRead = false, denyWrite = false, query = '' } = {}) {
@@ -21,13 +22,19 @@ function page({ raw = null, app = 'instagram', denyRead = false, denyWrite = fal
     getItem() { if (denyRead) throw new Error('SecurityError'); return raw; },
     setItem(key, value) { if (denyWrite) throw new Error('QuotaExceededError'); assert.equal(key, 'ic.reminderSettings'); raw = value; }
   };
+  const listeners = new Map();
   const context = {
     URL, location: { href: 'https://example.test/pages/reminders.html?app=' + encodeURIComponent(app) + query },
     document: { getElementById: element, querySelectorAll: () => [] },
-    localStorage: storage, window: { addEventListener() {} }
+    localStorage: storage,
+    window: {
+      addEventListener(name, callback) { listeners.set(name, callback); },
+      removeEventListener(name, callback) { if (listeners.get(name) === callback) listeners.delete(name); }
+    }
   };
+  vm.runInNewContext(sharedSource, context);
   vm.runInNewContext(source, context);
-  return { element, replaceStore: value => { raw = JSON.stringify(value); }, saved: () => JSON.parse(raw), submit: () => element('reminder-form').listeners.submit({ preventDefault() {} }), change: () => element('reminder-form').listeners.change() };
+  return { element, listeners, reminders: context.window.IC_REMINDERS, replaceStore: value => { raw = JSON.stringify(value); }, saved: () => JSON.parse(raw), submit: () => element('reminder-form').listeners.submit({ preventDefault() {} }), change: () => element('reminder-form').listeners.change() };
 }
 
 test('missing settings use defaults without an error', () => {
@@ -112,4 +119,47 @@ test('reminder settings return to the action plan with its comparison and Insigh
   });
   assert.equal(p.element('settings-back-label').textContent, 'Back to Action Plan');
   assert.equal(page().element('settings-back').href, 'reminders.html');
+});
+
+test('custom reminder intervals validate, round trip, and leave another app unchanged', () => {
+  const p = page({ raw: '{"tiktok":{"frequencyMinutes":15}}' });
+  p.element('reminder-frequency').value = 'custom';
+  for (const value of ['', '0', '4.5', '241']) {
+    p.element('custom-reminder-minutes').value = value;
+    p.change();
+    p.submit();
+    assert.equal(p.element('preview-button').disabled, true);
+    assert.equal(p.element('save-error').hidden, false);
+    assert.equal(p.saved().instagram, undefined);
+  }
+  p.element('custom-reminder-minutes').value = '7';
+  p.change();
+  assert.equal(p.listeners.has('beforeunload'), true);
+  p.submit();
+  assert.equal(p.listeners.has('beforeunload'), false);
+  assert.equal(p.saved().instagram.frequencyMinutes, 7);
+  assert.equal(p.saved().tiktok.frequencyMinutes, 15);
+  const reopened = page({ raw: JSON.stringify(p.saved()) });
+  assert.equal(reopened.element('reminder-frequency').value, 'custom');
+  assert.equal(reopened.element('custom-reminder-minutes').value, '7');
+});
+
+test('a disabled reminder retains its last interval when an incomplete custom draft is saved', () => {
+  const p = page({ raw: '{"instagram":{"frequencyMinutes":7}}' });
+  p.element('custom-reminder-minutes').value = '';
+  p.element('reminders-enabled').checked = false;
+  p.change();
+  p.submit();
+  assert.equal(p.saved().instagram.frequencyMinutes, 7);
+  assert.equal(p.saved().instagram.enabled, false);
+  assert.equal(p.element('custom-reminder-minutes').value, '7');
+});
+
+test('session check-ins land on interval boundaries and skip disabled or cue-free settings', () => {
+  const { normalize, dueAt } = page().reminders;
+  const settings = normalize({ frequencyMinutes: 2 });
+  assert.deepEqual([0, 119, 120, 121, 240, 499].map(seconds => dueAt(seconds, settings)), [0, 0, 120, 120, 240, 480]);
+  assert.equal(dueAt(480, { ...settings, enabled: false }), 0);
+  assert.equal(dueAt(480, { ...settings, notificationStyle: 'silent', vibration: false }), 0);
+  assert.equal(dueAt(480, { ...settings, notificationStyle: 'silent', vibration: true }), 480);
 });

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const sessions = window.IC_SESSIONS;
+  const reminders = window.IC_REMINDERS;
+  const dismissalKey = 'ic.dismissedDemoReminder';
   const apps = sessions.apps;
   const asked = new URLSearchParams(location.search).get('app')?.toLowerCase();
   const appId = Object.hasOwn(apps, asked) ? asked : 'instagram';
@@ -9,10 +11,14 @@
   let interval;
   let pendingRecord;
   let view = 'form';
+  let reminderSettings;
+  let dismissedAt = 0;
+  let displayedAt = 0;
   const $ = selector => document.querySelector(selector);
   const form = $('#intention-form');
   const error = $('#form-error');
   const views = [...document.querySelectorAll('[data-view]')];
+  const reminder = $('#session-reminder');
 
   function show(name) {
     view = name;
@@ -30,8 +36,9 @@
     document.querySelectorAll('[data-reason]').forEach(node => node.textContent = state.reason);
     document.querySelectorAll('[data-duration]').forEach(node => node.textContent = state.intendedMinutes);
     const link = $('#app-reminders');
-    link.href = 'reminders.html?app=' + state.appId;
+    link.href = 'reminders.html?app=' + state.appId + '&from=intention';
     link.textContent = apps[state.appId] + ' reminder settings';
+    $('#active-reminder-settings').href = 'reminders.html?app=' + state.appId + '&from=session';
   }
   function formatTime(seconds) {
     return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
@@ -42,14 +49,56 @@
     $('#timer-goal').textContent = seconds >= state.intendedMinutes * 60
       ? 'Your demo intention time has been reached.'
       : state.intendedMinutes + ' minute intention';
+    if (document.hidden) return;
+    const dueAt = reminders.dueAt(seconds, reminderSettings);
+    // Resume at the most recent scheduled check-in without replaying missed intervals.
+    const shouldShow = dueAt > dismissedAt;
+    if (shouldShow && (reminder.hidden || dueAt !== displayedAt)) {
+      const { message } = reminders.cues(reminderSettings);
+      const interval = reminderSettings.frequencyMinutes + '-minute';
+      const checkIn = message
+        ? `It’s time for your ${interval} check-in. Is ${apps[state.appId]} still helping with your intention?`
+        : `Your ${interval} check-in for ${apps[state.appId]} is due.`;
+      const cues = reminders.cueText(reminderSettings);
+      $('#session-reminder-message').textContent = checkIn;
+      setStatus($('#session-reminder-cues'), cues);
+      $('#session-reminder-announcement').textContent = [checkIn, cues].filter(Boolean).join(' ');
+      displayedAt = dueAt;
+    }
+    if (!shouldShow && !reminder.hidden) {
+      $('#session-reminder-announcement').textContent = '';
+      if (reminder.contains(document.activeElement)) $('#session-timer').focus();
+    }
+    reminder.hidden = !shouldShow;
+  }
+  function refreshReminderSettings() {
+    let store;
+    try {
+      store = reminders.readStore();
+    } catch {
+      store = {};
+    }
+    reminderSettings = reminders.forApp(state.appId, store);
+    displayedAt = 0;
+    tick();
+  }
+  function readDismissal(sessionId) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(dismissalKey));
+      if (saved?.id === sessionId && Number.isSafeInteger(saved.at) && saved.at > 0) return saved.at;
+    } catch {
+      // Dismissal still works in memory when tab storage is unavailable.
+    }
+    return 0;
   }
   function showActive(session, saved = true) {
     state = session;
+    dismissedAt = readDismissal(state.id);
     $('#session-storage-note').hidden = saved;
     paint();
     show('active');
     clearInterval(interval);
-    tick();
+    refreshReminderSettings();
     interval = setInterval(tick, 1000);
   }
   function showSummary(record, saved) {
@@ -78,6 +127,7 @@
     if (view === 'active') {
       const completed = sessions.findCompleted(state.id);
       if (completed) showSummary(completed, true);
+      else refreshReminderSettings();
       return;
     }
     if (view !== 'form') return;
@@ -139,7 +189,15 @@
     if (!started.session) return formError('Your session could not be saved in this browser. Please check storage permissions and try again.');
     showActive(started.session, started.saved);
   });
-  $('#keep-going').onclick = event => event.currentTarget.textContent = 'Continuing demo session';
+  $('#keep-going').onclick = () => {
+    dismissedAt = displayedAt;
+    try {
+      sessionStorage.setItem(dismissalKey, JSON.stringify({ id: state.id, at: dismissedAt }));
+    } catch {
+      // The reminder remains dismissed for this page visit.
+    }
+    tick();
+  };
   $('#edit-intention').onclick = () => {
     const standard = presetReasons.includes(state.reason);
     $('#active-reason').value = standard ? state.reason : 'Other';
@@ -177,8 +235,12 @@
   };
   $('#retry-save').onclick = () => { if (pendingRecord) saveSummary(); };
   window.addEventListener('pageshow', syncSession);
+  document.addEventListener('visibilitychange', () => {
+    if (view === 'active' && !document.hidden) tick();
+  });
   window.addEventListener('storage', event => {
     if ([null, sessions.activeKey, sessions.historyKey].includes(event.key)) syncSession();
+    else if (view === 'active' && event.key === reminders.key) refreshReminderSettings();
   });
   paint();
   syncSession();
